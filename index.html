@@ -287,7 +287,9 @@ const bugun=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const gunEkle=(iso,n)=>{const [y,m,g]=iso.split('-').map(Number);const d=new Date(y,m-1,g+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const trTarih=iso=>{if(!iso)return'';const [y,m,g]=iso.split('-');return g+'.'+m+'.'+y};
 const para=(n,pb)=>{const s=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:Number.isInteger(+n)?0:2,maximumFractionDigits:2}).format(+n||0);return pb==='USD'?s+' USD':s+' TL'};
-const sayi=v=>{if(typeof v==='number')return v;const t=String(v||'').trim();if(!t)return 0;return parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t)||0};
+/* Türkçe sayı okuma: "3.100" = üç bin yüz, "3.100,50" = 3100,5, "45,5" = 45,5, "45.5" = 45,5 */
+const sayi=v=>{if(typeof v==='number')return v;let t=String(v||'').trim().replace(/\s|TL|USD|\$|₺/gi,'');if(!t)return 0;
+  if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return parseFloat(t)||0};
 function yaziyla(n){n=Math.floor(+n||0);if(!n)return'SIFIR';const b=['','BİR','İKİ','ÜÇ','DÖRT','BEŞ','ALTI','YEDİ','SEKİZ','DOKUZ'],o=['','ON','YİRMİ','OTUZ','KIRK','ELLİ','ALTMIŞ','YETMİŞ','SEKSEN','DOKSAN'];
   const uc=x=>{const y=Math.floor(x/100),on=Math.floor(x%100/10),bi=x%10;return(y?(y>1?b[y]:'')+'YÜZ':'')+o[on]+b[bi]};
   let s='',bin=Math.floor(n/1000),k=n%1000;if(bin)s+=(bin>1?uc(bin):'')+'BİN';return s+uc(k)}

@@ -76,6 +76,11 @@ textarea{min-height:80px;resize:vertical}
 .filtre button[aria-pressed=true]{background:var(--mavi);border-color:var(--mavi);color:#fff}
 .gec select{min-height:40px;padding:6px 8px;font-size:14px}.gec .not{display:block;font-size:12.5px;color:var(--gri)}
 .gec .aksl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gec .aksl .btn{min-height:40px;padding:6px 12px;font-size:14px}
+#modal{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px}#modal[hidden]{display:none}
+#modal .mk{background:#fff;border-radius:14px;padding:20px;width:min(440px,100%);position:relative;margin-bottom:env(safe-area-inset-bottom)}
+#modal h3{margin:0 0 6px;font-size:18px;color:var(--mavi)}#modal p{margin:0 0 16px;color:var(--gri);font-size:15px}
+#mDugmeler{display:grid;gap:8px}#mDugmeler .btn{min-height:50px;font-size:16px}#mKapat{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--gri)}
+@media(min-width:700px){#modal{align-items:center}}
 #bildirim{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw;display:none;font-size:15px}
 
 /* ===== TEKLİF BELGESİ (A4 = 794 x 1123 px) ===== */
@@ -228,6 +233,7 @@ table.det li{margin-bottom:4px}
       <button class="btn sil" id="cikis" type="button">Çıkış</button>
     </div>
     <p class="ipucu" id="urunKaynak2"></p>
+    <p class="ipucu" id="waTercih" hidden>WhatsApp tercihi: <b id="waTercihAd"></b> · <a href="#" id="waSifirla">değiştir</a></p>
   </div>
   <div class="kart" id="manuelKart">
     <h2>Satış yöneticisi bilgileri (çevrimdışı mod)</h2>
@@ -255,6 +261,7 @@ table.det li{margin-bottom:4px}
 </div>
 <div id="sahne" aria-hidden="true"></div>
 <div id="bildirim" role="status"></div>
+<div id="modal" hidden><div class="mk" role="dialog" aria-modal="true" aria-labelledby="mBaslik"><button type="button" id="mKapat" aria-label="Kapat">✕</button><h3 id="mBaslik"></h3><p id="mMetin"></p><div id="mDugmeler"></div></div></div>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -422,10 +429,42 @@ async function pdfUret(t){
 const dosyaAdi=t=>('Teklif_'+(t.unvan||'Musteri')+'_'+t.ref).replace(/[^\p{L}\p{N}_-]+/gu,'_').replace(/_+/g,'_')+'.pdf';
 async function pdfAl(){if(!pdfOnbellek)pdfOnbellek=await pdfUret(T);return pdfOnbellek}
 function indir(blob,ad){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=ad;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+/* Paylaşım: PDF hazırlanması birkaç saniye sürdüğü için tarayıcı "dokunma iznini" düşürebilir.
+   O durumda "PDF hazır" penceresi açılır; satışçının tek dokunuşu paylaşımı başlatır. */
+const MOBIL=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const dosyaPaylasilir=f=>!!(navigator.canShare&&navigator.canShare({files:[f]}));
 async function dosyaPaylas(blob,metin){
   const f=new File([blob],dosyaAdi(T),{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Fiyat Teklifi '+T.ref,text:metin});return true}catch(e){if(e.name==='AbortError')return true}}
-  return false;
+  if(!dosyaPaylasilir(f))return'yok';
+  try{await navigator.share({files:[f],title:'Fiyat Teklifi '+T.ref,text:metin});return'ok'}
+  catch(e){return e.name==='AbortError'?'ok':'izin'}
+}
+function pencere(baslik,metin,dugmeler){
+  const m=$('#modal');$('#mBaslik').textContent=baslik;$('#mMetin').textContent=metin;
+  $('#mDugmeler').innerHTML='';dugmeler.forEach(d=>{const b=document.createElement('button');b.type='button';b.className='btn '+(d.sinif||'');b.textContent=d.yazi;b.onclick=()=>{m.hidden=true;d.is&&d.is()};$('#mDugmeler').appendChild(b)});
+  m.hidden=false;
+}
+$('#mKapat').onclick=()=>$('#modal').hidden=true;
+function waAc(tel,metin){
+  const n=telNorm(tel),q='text='+encodeURIComponent(metin);
+  if(MOBIL){location.href='whatsapp://send?'+(n?'phone='+n+'&':'')+q;return}
+  const ac=t=>{if(t==='app')location.href='whatsapp://send?'+(n?'phone='+n+'&':'')+q;else window.open('https://web.whatsapp.com/send?'+(n?'phone='+n+'&':'')+q,'_blank')};
+  const sec=ls.get('tk_wa',null);if(sec){ac(sec);return}
+  pencere('WhatsApp nerede açılsın?','Bilgisayarınızda WhatsApp masaüstü uygulaması yüklüyse onu seçin. Seçiminiz hatırlanır; Hesabım sekmesinden değiştirebilirsiniz.',[
+    {yazi:'Masaüstü uygulaması',sinif:'wa',is:()=>{ls.set('tk_wa','app');ac('app');hesapCiz()}},
+    {yazi:'WhatsApp Web',is:()=>{ls.set('tk_wa','web');ac('web');hesapCiz()}}]);
+}
+async function paylasAkisi(blob,tur){
+  const metin=mesaj(),sonuc=await dosyaPaylas(blob,metin);
+  if(sonuc==='ok')return bildir(tur==='wa'?'Listeden WhatsApp\'ı seçin.':tur==='mail'?'Listeden e-posta uygulamasını seçin.':'Paylaşıldı.');
+  if(sonuc==='izin')return pencere('PDF hazır',tur==='wa'?'Aşağıdaki düğmeye dokunun, açılan listeden WhatsApp\'ı seçin. PDF ekli olarak gider.':'Aşağıdaki düğmeye dokunun ve gönderilecek uygulamayı seçin.',[
+    {yazi:tur==='wa'?'WhatsApp\'ta gönder':'Gönder',sinif:tur==='wa'?'wa':'dolu',is:async()=>{const s2=await dosyaPaylas(blob,metin);if(s2!=='ok'){indir(blob,dosyaAdi(T));bildir('Paylaşım açılamadı, PDF indirildi.',6000)}}},
+    {yazi:'PDF indir',is:()=>indir(blob,dosyaAdi(T))}]);
+  // dosya paylaşımı desteklenmiyor (çoğunlukla bilgisayar): PDF indir + uygulamayı aç
+  indir(blob,dosyaAdi(T));
+  if(tur==='wa'){waAc(T.tel,metin);bildir('PDF indirildi. WhatsApp sohbetine indirilen PDF\'i sürükleyip bırakın.',8000)}
+  else if(tur==='mail'){location.href='mailto:'+encodeURIComponent(T.eposta||'')+'?subject='+encodeURIComponent('Fiyat Teklifi - '+T.ref+' - '+T.unvan)+'&body='+encodeURIComponent(metin+'\n\n(PDF dosyası ektedir.)');bildir('PDF indirildi; açılan e-postaya dosyayı ekleyin.',8000)}
+  else bildir('Bu cihaz dosya paylaşımını desteklemiyor, PDF indirildi.',6000);
 }
 const mesaj=()=>`Sayın ${T.yetkili||'Yetkili'},\n\n${T.unvan} için hazırladığımız ${T.ref} referans numaralı "${KONU}" (hat ${T.hat==='haric'?'hariç':'dahil'}) fiyat teklifimiz ektedir.\nTeklifimiz ${trTarih(T.gecerlilik)} tarihine kadar geçerlidir.\n\nSaygılarımızla,\n${ayar.ad||''}\n${ayar.unvan||''} · ${FIRMA}${ayar.tel?'\n'+ayar.tel:''}`;
 
@@ -438,9 +477,8 @@ $$('[data-aks]').forEach(b=>b.onclick=async()=>{
   try{
     await refAyir();const blob=await pdfAl();kaydet(blob);
     if(tur==='pdf'){indir(blob,dosyaAdi(T));bildir('PDF indirildi.')}
-    else if(tur==='paylas'){if(!(await dosyaPaylas(blob,mesaj()))){indir(blob,dosyaAdi(T));bildir('Bu cihaz dosya paylaşımını desteklemiyor, PDF indirildi.')}else bildir('Paylaşıldı.')}
-    else if(tur==='wa'){if(await dosyaPaylas(blob,mesaj())){bildir('WhatsApp\'ı seçerek gönderebilirsiniz.')}else{indir(blob,dosyaAdi(T));const n=telNorm(T.tel);window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(mesaj()),'_blank');bildir('PDF indirildi; WhatsApp sohbetine dosyayı ekleyin.',6000)}}
-    else if(tur==='mail'){const mobil=/Android|iPhone|iPad/i.test(navigator.userAgent);if(mobil&&await dosyaPaylas(blob,mesaj())){bildir('E-posta uygulamasını seçin.')}else{indir(blob,dosyaAdi(T));location.href='mailto:'+encodeURIComponent(T.eposta||'')+'?subject='+encodeURIComponent('Fiyat Teklifi - '+T.ref+' - '+T.unvan)+'&body='+encodeURIComponent(mesaj()+'\n\n(PDF dosyası ektedir.)');bildir('PDF indirildi; açılan e-postaya dosyayı ekleyin.',6000)}}
+    else if(tur==='mail'&&!MOBIL){indir(blob,dosyaAdi(T));location.href='mailto:'+encodeURIComponent(T.eposta||'')+'?subject='+encodeURIComponent('Fiyat Teklifi - '+T.ref+' - '+T.unvan)+'&body='+encodeURIComponent(mesaj()+'\n\n(PDF dosyası ektedir.)');bildir('PDF indirildi; açılan e-postaya dosyayı ekleyin.',8000)}
+    else await paylasAkisi(blob,tur);
   }catch(e){bildir(e.message||'PDF oluşturulamadı.',6000)}
   finally{$$('[data-aks]').forEach(x=>x.disabled=false)}
 });
@@ -477,6 +515,7 @@ $('#girisBtn').onclick=async()=>{const kod=$('#g-kod').value.replace(/\D/g,''),p
   catch(e){Object.assign(ayar,eski);bildir(e.message,5000)}finally{b.disabled=false}};
 $('#cikis').onclick=()=>{if(!confirm('Bu cihazdan çıkış yapılsın mı? Bu cihazdaki teklif kayıtları silinmez.'))return;ayar={ad:'',unvan:'Satış Yöneticisi',tel:'',eposta:'',kod:'',pin:''};ls.set(K.ayar,ayar);hesapCiz()};
 $('#urunYenile').onclick=()=>girisYenile(false);
+$('#waSifirla').onclick=e=>{e.preventDefault();try{localStorage.removeItem('tk_wa')}catch(_){}hesapCiz();bildir('WhatsApp tercihi sıfırlandı; bir sonraki gönderimde sorulacak.')};
 $('#kuyrukGonder').onclick=kuyruk;
 
 /* ---------- tekliflerim ---------- */
@@ -517,7 +556,7 @@ $('#gecmisListe').addEventListener('change',async e=>{const ref=e.target.dataset
   catch(err){bildir('Güncellenemedi: '+err.message,5000)}gecmisCiz()});
 $('#gecmisListe').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=(gecmisCiz.son||[])[+(b.dataset.ac??b.dataset.kopya??b.dataset.hat)];if(!x)return;
   if(b.dataset.hat!=null){const m=`Merhaba${x.yetkili?' Sn. '+x.yetkili:''}, ${trTarih(x.tarih)} tarihli ${x.ref} referanslı Arvento araç takip fiyat teklifimizi değerlendirme fırsatınız oldu mu? Sorularınız için buradayım.\n${ayar.ad||''} - ${FIRMA}`;
-    window.open('https://wa.me/'+telNorm(x.tel)+'?text='+encodeURIComponent(m),'_blank');return}
+    waAc(x.tel,m);return}
   const v=JSON.parse(JSON.stringify(x.veri));
   if(b.dataset.ac!=null){T=Object.assign(bosTeklif(),v,{id:v.id||Date.now().toString(36),refKilit:!!v.ref})}
   else{const t=bugun();T=Object.assign(bosTeklif(),v,{id:Date.now().toString(36),ref:'',refKilit:false,tarih:t,gecerlilik:gunEkle(t,15),gonderildi:false})}
@@ -529,6 +568,7 @@ function hesapCiz(){
   $('#girisKart').hidden=!MERKEZ||girisli();$('#profilKart').hidden=!MERKEZ||!girisli();$('#manuelKart').hidden=!!MERKEZ;
   if(MERKEZ&&girisli())$('#profilBilgi').innerHTML=`<div style="font-size:18px;font-weight:700">${esc(ayar.ad)}</div><div class="ipucu" style="margin:2px 0 0">Satışçı kodu <b>${esc(ayar.kod)}</b>${ayar.il?' · '+esc(ayar.il)+(ayar.sube?' / '+esc(ayar.sube):''):''}<br>${esc(ayar.unvan)}${ayar.tel?' · '+esc(ayar.tel):''}${ayar.eposta?' · '+esc(ayar.eposta):''}</div>`;
   if(!MERKEZ)ayarAlan.forEach(a=>$('#a-'+a).value=ayar[a]||'');
+  const wt=ls.get('tk_wa',null);$('#waTercih').hidden=!wt||MOBIL;$('#waTercihAd').textContent=wt==='app'?'masaüstü uygulaması':'WhatsApp Web';
   $('#g-kod').value=ayar.kod||'';
   $('#refOrnek').textContent=(ayar.kod||'3101')+'-'+bugun().split('-').reverse().join('')+'-0001';$('#uyariAyar').hidden=girisli();
 }

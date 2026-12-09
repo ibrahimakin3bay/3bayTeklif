@@ -10,6 +10,7 @@
 <style>
 :root{--mavi:#005BAA;--koyu:#0b2f52;--mavi2:#e8f1fa;--ink:#16202a;--gri:#5d6b78;--cizgi:#d6dee6;--bg:#f3f6f9;--kirmizi:#c62828;--yesil:#1b7f3b;--turuncu:#b26a00}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -70,6 +71,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <button role="tab" data-p="takip" aria-selected="false">Takip & Hatırlatma</button>
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
     <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
+    <button role="tab" data-p="siparis" aria-selected="false">Sipariş & Depo</button>
     <button role="tab" data-p="ayarlar" aria-selected="false">Ayarlar</button>
   </nav>
 </header>
@@ -158,6 +160,43 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
   <div class="kart"><h2>Satışçılar</h2><table class="t stack" id="satisciTablo"></table></div>
 </section>
 
+<!-- SİPARİŞ & DEPO -->
+<section id="p-siparis" class="panel">
+  <div class="kart">
+    <h2>Sipariş akışı</h2>
+    <div class="grid">
+      <label>Satış müdürü onayı<select id="oKural"><option value="hepsi">Her sipariş onaya düşsün</option><option value="min_alti">Sadece min. fiyat altı</option><option value="tutar">Tutar eşiğinin üstü + min. fiyat altı</option><option value="yok">Onay gerekmesin (min. altı yine düşer)</option></select></label>
+      <label>Tutar eşiği (TL, KDV hariç)<input id="oEsik" inputmode="decimal"></label>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:400;margin-top:22px"><input type="checkbox" id="oOdeme" style="min-height:0;width:20px;height:20px;margin:0"> Ödeme alınmadan sevk edilemesin</label>
+    </div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="oKaydet" type="button">Kaydet</button><a class="btn" href="operasyon.html" target="_blank" rel="noopener">Operasyon panelini aç</a></div>
+    <p class="ipucu">Operasyon panelinde satış müdürü onaylar, muhasebe faturalar, finans ödemeyi işaretler, depo sevk eder. Yönetici olarak kod alanına "yonetici" yazıp bu panelin şifresiyle girebilirsiniz.</p>
+  </div>
+  <div class="kart">
+    <h2>LOGO aktarımı</h2>
+    <p style="margin:0">Son stok aktarımı: <b id="lSon">—</b> · Stokta <b id="lUrun">0</b> satır, <b id="lCari">0</b> cari.</p>
+    <p class="ipucu">LOGO'dan aldığınız Excel'leri Drive'daki klasöre bırakın. Dosya adında <b>STOK</b>, <b>CARİ</b> ya da <b>FİYAT</b> geçmeli. Her sabah 08:00'de otomatik okunur.</p>
+    <div class="satir" style="margin-top:10px"><a class="btn" id="lKlasor" href="#" target="_blank" rel="noopener">Drive klasörünü aç</a><button class="btn dolu" id="lAktar" type="button">Şimdi aktar</button></div>
+  </div>
+  <div class="kart">
+    <h2>Depolar ve görme yetkisi</h2>
+    <p class="ipucu" style="margin:-6px 0 10px">Satışçı yalnızca işaretli depoları görür ve bu depolardan sipariş çıkarır. "Ana" depodan çıkışları depocu, şube depolarından çıkışları satışçı sevk eder.</p>
+    <div class="scroll"><table class="t" id="depoTablo"></table></div>
+  </div>
+  <div class="kart">
+    <h2>Personel (onay, muhasebe, finans, depo)</h2>
+    <div class="grid">
+      <label>Ad Soyad<input id="pAd"></label>
+      <label>Rol<select id="pRol"></select></label>
+      <label>E-posta (bildirimler)<input id="pEp" type="email"></label>
+      <label>Telefon<input id="pTel" type="tel"></label>
+      <label>PIN (boşsa otomatik)<input id="pPin" inputmode="numeric" maxlength="6"></label>
+    </div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><span class="ipucu" id="pSonuc" style="margin:0"></span></div>
+    <table class="t stack" id="personelTablo" style="margin-top:12px"></table>
+  </div>
+</section>
+
 <!-- AYARLAR -->
 <section id="p-ayarlar" class="panel">
   <div class="kart">
@@ -209,7 +248,7 @@ async function api(islem,veri={}){const c=new AbortController(),z=setTimeout(()=
 /* ---------- giriş ve veri ---------- */
 async function yukle(sessiz){
   if(!MERKEZ){bildir('config.js içinde MERKEZ_URL tanımlı değil.',8000);return false}
-  try{V=await api('y_veri');try{sessionStorage.setItem('yk_sifre',sifre)}catch(e){}
+  try{V=await api('y_veri');try{SV=await api('y_siparis_veri')}catch(e){SV=null}try{sessionStorage.setItem('yk_sifre',sifre)}catch(e){}
     $('#sek').hidden=false;$('#yenile').hidden=false;$('#p-giris').classList.remove('acik');
     if(!$$('.panel.acik').length)sekme('ozet');else ciz();if(!sessiz)bildir('Veriler güncellendi.');return true}
   catch(e){bildir(e.message,5000);if(/şifre/i.test(e.message)){sifre='';try{sessionStorage.removeItem('yk_sifre')}catch(_){}
@@ -220,7 +259,7 @@ $('#yenile').onclick=()=>yukle(false);
 
 function sekme(p){$$('#sek button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('acik',x.id==='p-'+p));ciz()}
 $$('#sek button').forEach(b=>b.onclick=()=>sekme(b.dataset.p));
-function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz()}
+function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz();sipCiz()}
 
 /* ---------- dönem ---------- */
 function donemde(iso,d){if(d==='tumu')return true;if(!iso)return false;const b=bugun();
@@ -350,6 +389,29 @@ $('#sKaydet').onclick=async()=>{const il=$('#sIl').value;if(!$('#sAd').value.tri
       <div class="satir" style="margin-top:8px">${v.tel?`<a class="btn wa kucuk" target="_blank" rel="noopener" href="https://wa.me/${telNorm(v.tel)}?text=${encodeURIComponent(girisMesaji(s||{...v,kod:j.kod,pin:j.pin}))}">Giriş bilgilerini WhatsApp'tan gönder</a>`:''}</div></div>`;
     const son=$('#sSonuc').innerHTML;formTemizle();$('#sSonuc').innerHTML=son}
   catch(e){bildir(e.message,6000)}finally{$('#sKaydet').disabled=false}};
+
+/* ---------- sipariş & depo ---------- */
+let SV=null,pDuz=null;
+function sipCiz(){if(!SV)return;const a=SV.ayarlar;
+  if(!(document.activeElement&&document.activeElement.closest('#p-siparis'))){$('#oKural').value=a.onayKurali;$('#oEsik').value=a.onayEsigi||'';$('#oOdeme').checked=a.sevkOdemeSarti}
+  $('#lSon').textContent=a.sonAktarim||'—';$('#lUrun').textContent=SV.stokOzet.urun;$('#lCari').textContent=SV.stokOzet.cari;$('#lKlasor').href=a.logoKlasor||'#';
+  $('#pRol').innerHTML=SV.roller.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('#depoTablo').innerHTML=`<thead><tr><th>LOGO ambarı</th><th>Görünen ad</th><th>Tür</th>${V.satiscilar.map(s=>`<th title="${esc(s.ad)}">${esc(s.ad.split(' ')[0])}<div class="not">${esc(s.kod)}</div></th>`).join('')}<th>Herkes</th><th></th></tr></thead><tbody>
+    ${SV.depolar.map((d,i)=>`<tr data-i="${i}"><td><b>${esc(d.ambar)}</b></td><td><input data-f="ad" value="${esc(d.ad)}" style="min-height:36px;width:180px"></td>
+      <td><select data-f="tur" style="min-height:36px"><option${d.tur==='Ana'?' selected':''}>Ana</option><option${d.tur==='Şube'?' selected':''}>Şube</option><option${d.tur==='Kapalı'?' selected':''}>Kapalı</option></select></td>
+      ${V.satiscilar.map(s=>`<td style="text-align:center"><input type="checkbox" data-s="${esc(s.kod)}" aria-label="${esc(s.ad)}"${d.satiscilar.includes(s.kod)?' checked':''} style="min-height:0;width:20px;height:20px"></td>`).join('')}
+      <td style="text-align:center"><input type="checkbox" data-s="*" aria-label="Herkes"${d.satiscilar.includes('*')?' checked':''} style="min-height:0;width:20px;height:20px"></td>
+      <td><button class="btn kucuk" data-dkaydet="${i}" type="button">Kaydet</button></td></tr>`).join('')}</tbody>`;
+  $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button></td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
+$('#oKaydet').onclick=async()=>{try{await api('y_siparis_ayar',{ayarlar:{onayKurali:$('#oKural').value,onayEsigi:$('#oEsik').value.replace(',','.'),sevkOdemeSarti:$('#oOdeme').checked}});await yukle(true);bildir('Kaydedildi.')}catch(e){bildir(e.message,5000)}};
+$('#lAktar').onclick=async()=>{$('#lAktar').disabled=true;bildir('LOGO dosyaları okunuyor…',60000);try{const j=await api('y_logo_aktar');bildir('Aktarıldı: '+[j.stok?j.stok.satir+' stok satırı':'',j.cari?j.cari.cari+' cari':'',j.fiyat?j.fiyat.urun+' ürün fiyatı':''].filter(Boolean).join(', ')+(j.stok&&j.stok.yeniAmbar.length?' · yeni ambar: '+j.stok.yeniAmbar.join(', '):''),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{$('#lAktar').disabled=false}};
+$('#depoTablo').addEventListener('click',async e=>{const i=e.target.dataset.dkaydet;if(i==null)return;const tr=e.target.closest('tr'),d=SV.depolar[+i];
+  const sat=[...tr.querySelectorAll('[data-s]')].filter(x=>x.checked).map(x=>x.dataset.s);
+  try{await api('y_depo',{ambar:d.ambar,ad:tr.querySelector('[data-f=ad]').value,tur:tr.querySelector('[data-f=tur]').value,satiscilar:sat});bildir(d.ambar+' kaydedildi.');await yukle(true)}catch(err){bildir(err.message,5000)}});
+$('#personelTablo').addEventListener('click',e=>{const k=e.target.dataset.pduz;if(!k)return;const p=SV.personel.find(x=>x.kod===k);pDuz=k;$('#pAd').value=p.ad;$('#pRol').value=p.rol;$('#pEp').value=p.eposta||'';$('#pTel').value=p.tel||'';$('#pPin').value=p.pin;$('#pVazgec').hidden=false;$('#pAd').focus()});
+$('#pVazgec').onclick=()=>{pDuz=null;['pAd','pEp','pTel','pPin'].forEach(i=>$('#'+i).value='');$('#pVazgec').hidden=true};
+$('#pKaydet').onclick=async()=>{const v={kod:pDuz,ad:$('#pAd').value.trim(),rol:$('#pRol').value,eposta:$('#pEp').value.trim(),tel:$('#pTel').value.trim(),pin:$('#pPin').value.trim()};if(!v.ad){bildir('Ad soyad girin.');return}
+  try{const j=await api('y_personel',{personel:v});$('#pSonuc').textContent=v.ad+' · kod '+j.kod+' · PIN '+j.pin+' (operasyon paneline bu bilgilerle girer)';$('#pVazgec').click();await yukle(true)}catch(e){bildir(e.message,5000)}};
 
 /* ---------- ayarlar ---------- */
 function ayarCiz(){const a=V.ayarlar||{};if(document.activeElement&&document.activeElement.closest('#p-ayarlar'))return;

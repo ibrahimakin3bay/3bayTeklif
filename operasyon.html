@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2f52">
+<meta name="robots" content="noindex">
+<title>3 Bay · Operasyon</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--mavi:#005BAA;--koyu:#0b2f52;--mavi2:#e8f1fa;--ink:#16202a;--gri:#5d6b78;--cizgi:#d6dee6;--bg:#f3f6f9;--kirmizi:#c62828;--yesil:#1b7f3b;--turuncu:#b26a00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--koyu);color:#fff;position:sticky;top:0;z-index:20}
+header .ic{max-width:1280px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}header small{opacity:.75;font-weight:400}
+nav{display:flex;max-width:1280px;margin:auto;padding:0 8px;overflow-x:auto}
+nav button{background:none;border:0;color:#b9cde2;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:#fff;font-weight:600}
+main{max-width:1280px;margin:auto;padding:16px}
+.kart{background:#fff;border:1px solid var(--cizgi);border-radius:10px;padding:16px;margin-bottom:14px}
+.kart h2{font-size:16px;margin:0 0 12px;color:var(--mavi)}
+label{display:block;font-size:13px;color:var(--gri);font-weight:600}
+label input,label select,label textarea{display:block;width:100%;margin-top:4px}
+input,select,textarea{border:1px solid var(--cizgi);border-radius:8px;padding:9px 10px;min-height:44px;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--mavi);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--mavi);background:#fff;color:var(--mavi);font-weight:600;cursor:pointer;text-decoration:none}
+.btn.dolu{background:var(--mavi);color:#fff}.btn.yesil{background:var(--yesil);border-color:var(--yesil);color:#fff}.btn.kirmizi{border-color:var(--kirmizi);color:var(--kirmizi)}
+.btn:disabled{opacity:.5;cursor:wait}
+.satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ipucu{font-size:13px;color:var(--gri);margin:6px 0 0}
+.duzen{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.liste{flex:1 1 420px;min-width:0}.detay{flex:1 1 440px;min-width:0;position:sticky;top:110px}
+@media(max-width:900px){.detay{position:static}}
+.sp{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--cizgi);border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+.sp[aria-current=true]{border:2px solid var(--mavi);padding:11px 13px}
+.sp .ust{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.sp .ust b{min-width:0}.sp .ust .rozet{flex-shrink:0}.sp .alt{font-size:13px;color:var(--gri)}
+.rozet{font-size:12px;padding:2px 8px;border-radius:20px;white-space:nowrap;display:inline-block;background:var(--mavi2);color:var(--mavi);font-weight:600}
+.rozet.tur{background:#fff4e0;color:var(--turuncu)}.rozet.yes{background:#e5f5eb;color:var(--yesil)}.rozet.kir{background:#fdeaea;color:var(--kirmizi)}.rozet.gri{background:#eceff2;color:#555}
+dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}dt{color:var(--gri)}dd{margin:0}
+.kal{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-bottom:1px solid #eef2f5}
+.evr{display:inline-flex;font-size:13px;padding:5px 10px;border-radius:20px;background:#e5f5eb;color:var(--yesil);text-decoration:none;font-weight:600;margin:0 6px 6px 0}
+.giris{max-width:400px;margin:10vh auto}
+#bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw;display:none}
+.bos{color:var(--gri);padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span>
+    <h1>Operasyon Paneli <small id="kim"></small></h1>
+    <button class="btn" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Yenile</button>
+    <button class="btn" id="cikis" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Çıkış</button></div>
+  <nav id="sek" role="tablist" hidden></nav>
+</header>
+<main>
+  <section id="girisP" class="kart giris">
+    <h2>Giriş</h2>
+    <label>Personel kodu<input id="gKod" inputmode="numeric" maxlength="4" placeholder="9001" autocomplete="username"></label>
+    <label style="margin-top:10px">PIN<input id="gPin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="gBtn" type="button">Giriş</button></div>
+    <p class="ipucu">Satış müdürü, muhasebe, finans ve depo sorumluları kod ve PIN'lerini yöneticiden alır. Yönetici, kod alanına <b>yonetici</b> yazıp panel şifresiyle girebilir.</p>
+  </section>
+  <section id="anaP" hidden>
+    <div class="satir" style="margin-bottom:12px"><input id="ara" type="search" placeholder="Müşteri, seri no, satışçı" style="flex:1"><span class="ipucu" id="sayac" style="margin:0"></span></div>
+    <div class="duzen"><div class="liste" id="liste"></div><div class="detay" id="detay"><div class="kart bos">Soldan bir sipariş seçin.</div></div></div>
+  </section>
+</main>
+<div id="bildirim" role="status"></div>
+
+<script src="config.js"></script>
+<script>
+{
+const MERKEZ=String(window.MERKEZ_URL||'').trim();
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const para=(n,pb)=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(+n||0)+' '+pb;
+const tutar=o=>[o.toplamTL?para(o.toplamTL,'TL'):'',o.toplamUSD?para(o.toplamUSD,'USD'):''].filter(Boolean).join(' + ')||'-';
+const trTarih=s=>s?String(s).slice(0,10).split('-').reverse().join('.')+String(s).slice(10):'';
+function bildir(m,sure=3500){const b=$('#bildirim');b.textContent=m;b.style.display='block';clearTimeout(bildir.t);bildir.t=setTimeout(()=>b.style.display='none',sure)}
+let K=null;try{K=JSON.parse(sessionStorage.getItem('op_kim')||'null')}catch(e){}
+let V={siparisler:[],depolar:[],ayarlar:{}},sekme='',secili='';
+async function api(islem,veri={},ms=60000){const c=new AbortController(),z=setTimeout(()=>c.abort(),ms);
+  const kimlik=K&&K.sifre?{sifre:K.sifre}:{kod:K&&K.kod,pin:K&&K.pin};
+  try{const r=await fetch(MERKEZ,{method:'POST',body:JSON.stringify({islem,...kimlik,...veri}),signal:c.signal});const j=await r.json();if(!j.ok)throw new Error(j.hata||'Sunucu hatası');return j}
+  catch(e){throw new Error(e.name==='AbortError'?'Sunucu yanıt vermedi':e.message)}finally{clearTimeout(z)}}
+const anaDepo=o=>{const d=V.depolar.find(x=>x.ambar===o.depo);return d&&d.tur==='Ana'};
+const depoAd=a=>{const d=V.depolar.find(x=>x.ambar===a);return d?d.ad:a};
+const kapali=o=>['Reddedildi','İptal'].includes(o.durum);
+const SEKMELER={
+  'Satış Müdürü':[['onay','Onay bekleyen',o=>o.durum==='Onay Bekliyor'],['acik','Süreçte',o=>!kapali(o)&&o.durum!=='Sevk Edildi'],['tum','Tümü',()=>true]],
+  'Muhasebe':[['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['tum','Tümü',()=>true]],
+  'Finans':[['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['tum','Tümü',()=>true]],
+  'Depo':[['sevk','Sevk bekleyen',o=>o.durum==='Faturalandı'&&anaDepo(o)],['hazir','Hazırlanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&anaDepo(o)],['tum','Ana depo tümü',o=>anaDepo(o)]]
+};
+SEKMELER['Yönetici']=[['onay','Onay',SEKMELER['Satış Müdürü'][0][2]],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['tum','Tümü',()=>true]];
+const yetki=(...r)=>K&&(K.rol==='Yönetici'||r.includes(K.rol));
+
+$('#gBtn').onclick=async()=>{const kod=$('#gKod').value.trim(),pin=$('#gPin').value.trim();if(!kod||!pin)return;$('#gBtn').disabled=true;
+  try{if(kod.toLowerCase()==='yonetici'){K={sifre:pin,rol:'Yönetici',ad:'Yönetici'};await yukle()}else{K={kod,pin};const j=await api('op_giris');K.rol=j.profil.rol;K.ad=j.profil.ad;await yukle()}
+    try{sessionStorage.setItem('op_kim',JSON.stringify(K))}catch(e){}}catch(e){K=null;bildir(e.message,5000)}finally{$('#gBtn').disabled=false}};
+$('#gPin').onkeydown=e=>{if(e.key==='Enter')$('#gBtn').click()};
+$('#cikis').onclick=()=>{K=null;try{sessionStorage.removeItem('op_kim')}catch(e){}location.reload()};
+$('#yenile').onclick=()=>yukle(true);
+async function yukle(bilgi){try{V=await api('op_liste');}catch(e){bildir(e.message,6000);if(/hatalı|şifre/i.test(e.message)){K=null;try{sessionStorage.removeItem('op_kim')}catch(_){}$('#girisP').hidden=false;$('#anaP').hidden=true}return}
+  $('#girisP').hidden=true;$('#anaP').hidden=false;$('#sek').hidden=false;$('#yenile').hidden=false;$('#cikis').hidden=false;$('#kim').textContent='· '+K.ad+' ('+K.rol+')';
+  const sk=SEKMELER[K.rol]||SEKMELER['Yönetici'];if(!sekme||!sk.some(s=>s[0]===sekme))sekme=sk[0][0];
+  $('#sek').innerHTML=sk.map(s=>`<button role="tab" data-s="${s[0]}" aria-selected="${s[0]===sekme}">${esc(s[1])} · ${V.siparisler.filter(s[2]).length}</button>`).join('');
+  ciz();if(bilgi)bildir('Güncellendi.')}
+$('#sek').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sekme=b.dataset.s;$$('#sek button').forEach(x=>x.setAttribute('aria-selected',x===b));ciz()};
+$('#ara').oninput=ciz;
+function ciz(){const sk=(SEKMELER[K.rol]||SEKMELER['Yönetici']).find(s=>s[0]===sekme),q=$('#ara').value.toLocaleLowerCase('tr');
+  const l=V.siparisler.filter(sk[2]).filter(o=>!q||(o.unvan+' '+o.seri+' '+o.satisci).toLocaleLowerCase('tr').includes(q));
+  $('#sayac').textContent=l.length+' sipariş';
+  $('#liste').innerHTML=l.length?l.map(o=>`<button type="button" class="sp" data-seri="${esc(o.seri)}" aria-current="${o.seri===secili}"><div class="ust"><b>${esc(o.unvan)}</b><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
+    <div class="alt">${esc(o.seri)} · ${esc(trTarih(o.kayit))} · ${esc(o.satisci)} · ${esc(tutar(o))}</div>
+    <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
+  if(secili)detay(secili)}
+$('#liste').onclick=e=>{const b=e.target.closest('[data-seri]');if(!b)return;secili=b.dataset.seri;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===b));detay(secili)};
+const rozetSinif=d=>({'Onay Bekliyor':'tur','Evrak Bekleniyor':'tur','Sevk Edildi':'yes','Reddedildi':'kir','İptal':'gri'})[d]||'';
+function dosyaB64(f){return new Promise((ok,h)=>{const r=new FileReader();r.onload=()=>ok({data:String(r.result).split(',')[1],mime:f.type||'application/pdf'});r.onerror=h;r.readAsDataURL(f)})}
+
+function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#detay').innerHTML='<div class="kart bos">Soldan bir sipariş seçin.</div>';return}
+  const v=o.veri||{},c=v.cari||{},os=v.odemeSorumlusu||{};
+  const kal=(v.kalemler||[]).map(k=>`<div class="kal"><span>${esc(k.adet)} × ${esc(k.ad)} <span class="ipucu">${esc(k.kod)}</span>${k.minAlti?' <span class="rozet kir">min. altı</span>':''}</span><b>${esc(para(k.net*k.adet,k.pb))}</b>${k.maliyet&&K.rol==='Yönetici'?`<span class="ipucu">maliyet ${esc(para(k.maliyet*k.adet,k.pb))}</span>`:''}</div>`).join('');
+  let ak='';
+  if(o.durum==='Onay Bekliyor'&&yetki('Satış Müdürü'))ak+=`<label>Not (isteğe bağlı)<input id="dNot"></label><div class="satir" style="margin-top:10px"><button class="btn yesil" data-a="onayla">Onayla</button><button class="btn kirmizi" data-a="reddet">Reddet</button></div>`;
+  if(['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&yetki('Muhasebe','Finans'))ak+=`<label>Fatura no *<input id="dFatNo"></label><label style="margin-top:8px">Fatura PDF<input id="dFatPdf" type="file" accept="application/pdf,image/*"></label>
+    <div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="fatura">Faturalandı · satışçıya bildir</button><button class="btn kirmizi" data-a="evrak">Evrak eksik · geri gönder</button></div>`;
+  if(o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'&&yetki('Finans','Muhasebe'))ak+=`<div style="margin-top:14px;border-top:1px solid var(--cizgi);padding-top:12px"><label>Ödeme şekli<select id="dOdY"><option>Havale / EFT</option><option>Kredi kartı (POS)</option><option>Nakit</option><option>Çek / Senet</option></select></label>
+    <div class="satir" style="margin-top:10px"><button class="btn yesil" data-a="odeme">Ödeme alındı</button></div></div>`;
+  if(o.durum==='Faturalandı'&&anaDepo(o)&&yetki('Depo'))ak+=`<div style="margin-top:14px;border-top:1px solid var(--cizgi);padding-top:12px"><label>Teslim şekli<select id="dTes"><option>Kargo</option><option>Elden teslim</option><option>Servis aracı</option></select></label><label style="margin-top:8px">Kargo takip no<input id="dTak"></label>
+    ${V.ayarlar.sevkOdemeSarti&&o.odeme!=='Alındı'?'<p class="ipucu" style="color:var(--kirmizi)">Ödeme alınmadan sevk edilemez (ayar).</p>':''}<div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="sevk">Onayla ve sevk et</button></div></div>`;
+  if(!kapali(o)&&o.durum!=='Sevk Edildi'&&yetki('Satış Müdürü'))ak+=`<div class="satir" style="margin-top:12px"><button class="btn kirmizi" data-a="iptal" style="min-height:36px">Siparişi iptal et</button></div>`;
+  $('#detay').innerHTML=`<div class="kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">${esc(o.seri)} · ${esc(o.unvan)}</h2><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
+    <dl><dt>Satışçı</dt><dd>${esc(o.satisci)} · ${esc(o.kayit)}</dd><dt>Cari</dt><dd>${o.cariKod?esc(o.cariKod):'<span class="rozet tur">Yeni cari</span>'}</dd>
+    <dt>Vergi</dt><dd>${esc([c.vergiDairesi,c.vergiNo].filter(Boolean).join(' · ')||'-')}</dd><dt>Fatura adresi</dt><dd>${esc([c.adres,c.il].filter(Boolean).join(' · ')||'-')}</dd>
+    <dt>Ödeme sorumlusu</dt><dd>${esc([os.ad,os.tel,os.eposta].filter(Boolean).join(' · ')||'-')}</dd><dt>Satış türü</dt><dd>${esc(o.satisTuru)} · hat ${esc(String(o.hat).toLocaleLowerCase('tr'))}</dd>
+    <dt>Çıkış deposu</dt><dd>${esc(depoAd(o.depo))}${anaDepo(o)?' (ana depo)':' (şube – satışçı sevk eder)'}</dd><dt>Teslimat</dt><dd>${esc(o.teslimat)}</dd>
+    <dt>Müşteri onayı</dt><dd>${esc(o.musteriOnayi||'yok')}${o.musteriOnayZamani?' · '+esc(o.musteriOnayZamani):''}</dd>
+    <dt>Ödeme</dt><dd>${o.odeme==='Alındı'?'<b style="color:var(--yesil)">Alındı</b> · '+esc(o.odemeZamani+' · '+o.odemeyiAlan):'Bekliyor'}</dd>
+    ${o.faturaNo?`<dt>Fatura</dt><dd>${esc(o.faturaNo)} · ${esc(o.faturaZamani)}${o.faturaPdf?` · <a href="${esc(o.faturaPdf)}" target="_blank" rel="noopener">PDF</a>`:''}</dd>`:''}
+    ${o.sevkZamani?`<dt>Sevk</dt><dd>${esc(o.sevkZamani+' · '+o.sevkEden+(o.sevkNotu?' · '+o.sevkNotu:''))}</dd>`:''}
+    ${v.not?`<dt>Not</dt><dd>${esc(v.not)}</dd>`:''}</dl>
+    ${kal}<div class="kal"><b>Toplam (KDV hariç)</b><b>${esc(tutar(o))}</b></div>
+    <div style="margin-top:12px">${o.pdf?`<a class="evr" style="background:var(--mavi2);color:var(--mavi)" href="${esc(o.pdf)}" target="_blank" rel="noopener">Sipariş sözleşmesi</a>`:''}${o.evraklar.map(e=>`<a class="evr" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.tur||e.ad)}</a>`).join('')}${o.klasor?`<a class="evr" style="background:#eceff2;color:#333" href="${esc(o.klasor)}" target="_blank" rel="noopener">Drive klasörü</a>`:''}</div>
+    ${ak?`<div style="margin-top:14px;border-top:2px solid var(--mavi);padding-top:12px">${ak}</div>`:''}
+    <details style="margin-top:12px"><summary class="ipucu" style="cursor:pointer">İşlem geçmişi</summary>${o.gecmis.map(g=>`<div class="ipucu">${esc(g.z)} · ${esc(g.m)}</div>`).join('')}</details></div>`;
+  $('#detay').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;let islem,veri={seri:o.seri};
+    if(a==='onayla'||a==='reddet'){islem='op_onay';veri.karar=a;veri.not=$('#dNot').value;if(a==='reddet'&&!veri.not){bildir('Reddetme nedenini not olarak yazın.');return}}
+    else if(a==='fatura'){islem='op_fatura';veri.faturaNo=$('#dFatNo').value.trim();if(!veri.faturaNo){bildir('Fatura no girin.');return}const f=$('#dFatPdf').files[0];if(f)veri.pdf=await dosyaB64(f)}
+    else if(a==='evrak'){const n=prompt('Hangi evrak eksik?');if(!n)return;islem='op_evrak_eksik';veri.not=n}
+    else if(a==='odeme'){islem='op_odeme';veri.yontem=$('#dOdY').value}
+    else if(a==='sevk'){islem='op_sevk';veri.teslimSekli=$('#dTes').value;veri.takipNo=$('#dTak').value.trim()}
+    else if(a==='iptal'){const n=prompt('İptal nedeni:');if(!n)return;islem='op_iptal';veri.not=n}
+    b.disabled=true;try{const j=await api(islem,veri);const i=V.siparisler.findIndex(x=>x.seri===o.seri);if(i>=0&&j.siparis)V.siparisler[i]=Object.assign({},V.siparisler[i],j.siparis);bildir('Kaydedildi, ilgililere bildirim gitti.');await yukle()}
+    catch(err){bildir(err.message,6000);b.disabled=false}}}
+if(K)yukle();
+setInterval(()=>{if(K&&document.visibilityState==='visible')yukle()},120000);
+}
+</script>
+</body>
+</html>

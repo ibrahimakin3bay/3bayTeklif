@@ -54,6 +54,9 @@ table.t select{min-height:36px;padding:4px 6px;font-size:14px}
 .not{font-size:12.5px;color:var(--gri)}
 #bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw;display:none}
 .giris{max-width:380px;margin:12vh auto}
+.grupBas{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.grupBas h2{margin:0;flex:1}
+.gun{font-size:12px;padding:2px 8px;border-radius:20px;white-space:nowrap;background:#eceff2;color:#444}.gun.g7{background:#fff4e0;color:var(--turuncu)}.gun.g14{background:#fdeaea;color:var(--kirmizi);font-weight:600}
+input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
 .kimlik{background:var(--mavi2);border-radius:8px;padding:12px;margin-top:12px}
 @media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--cizgi)}table.t.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:120px;text-align:start!important;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:110px;margin-inline-start:-120px;color:var(--gri);font-size:12.5px}.stack td:empty{display:none}}
 </style>
@@ -64,6 +67,7 @@ table.t select{min-height:36px;padding:4px 6px;font-size:14px}
   <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span><h1>Yönetim Paneli <small>· 3 Bay Teklif</small></h1><button class="btn kucuk" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7">Yenile</button></div>
   <nav id="sek" role="tablist" hidden>
     <button role="tab" data-p="ozet" aria-selected="true">Özet</button>
+    <button role="tab" data-p="takip" aria-selected="false">Takip & Hatırlatma</button>
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
     <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
     <button role="tab" data-p="ayarlar" aria-selected="false">Ayarlar</button>
@@ -92,6 +96,25 @@ table.t select{min-height:36px;padding:4px 6px;font-size:14px}
     <div class="scroll"><table class="t" id="ozetTablo"></table></div>
     <p class="ipucu">Dönem, teklif tarihine göre süzülür. Dönüşüm oranı = satışa dönen / verilen teklif.</p>
   </div>
+</section>
+
+<!-- TAKİP -->
+<section id="p-takip" class="panel">
+  <div class="kart">
+    <div class="grid">
+      <label>Satışçı<select id="kSatisci"></select></label>
+      <label>Bekleme süresi<select id="kGun"><option value="0">Tümü</option><option value="3">3 gün ve üstü</option><option value="7" selected>7 gün ve üstü</option><option value="14">14 gün ve üstü</option></select></label>
+      <label>Ara<input id="kAra" type="search" placeholder="Müşteri, referans"></label>
+    </div>
+    <label style="margin-top:12px">Hatırlatma notu (isteğe bağlı, e-postaya ve WhatsApp mesajına eklenir)<input id="kNot" placeholder="Örn. Bu hafta sonuçlandıralım lütfen"></label>
+    <div class="satir" style="margin-top:12px">
+      <span class="ipucu" id="kSay" style="flex:1;margin:0"></span>
+      <button class="btn kucuk" id="kHepsi" type="button">Listedekilerin tümünü seç</button>
+      <button class="btn dolu" id="kGonder" type="button" disabled>Seçilenleri e-postayla hatırlat</button>
+    </div>
+    <p class="ipucu">Takipte olan (Açık / Görüşülüyor) teklifler satışçı bazında listelenir. E-posta hatırlatması her satışçıya tek toplu mail olarak gider; WhatsApp düğmeleri hazır mesaj açar. Her hatırlatma teklifin "Takip" sütununa işlenir.</p>
+  </div>
+  <div id="takipListe"></div>
 </section>
 
 <!-- TEKLİFLER -->
@@ -197,7 +220,7 @@ $('#yenile').onclick=()=>yukle(false);
 
 function sekme(p){$$('#sek button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('acik',x.id==='p-'+p));ciz()}
 $$('#sek button').forEach(b=>b.onclick=()=>sekme(b.dataset.p));
-function ciz(){ozetCiz();filtreDoldur();teklifCiz();satisciCiz();ayarCiz()}
+function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz()}
 
 /* ---------- dönem ---------- */
 function donemde(iso,d){if(d==='tumu')return true;if(!iso)return false;const b=bugun();
@@ -247,6 +270,58 @@ $('#csv').onclick=()=>{const l=suzulmus(),k=['ref','tarih','gecerlilik','kod','s
   const b=['Referans','Teklif Tarihi','Geçerlilik','Satışçı Kodu','Satışçı','Müşteri','Yetkili','Telefon','E-posta','Hat','Toplam TL','Toplam USD','Durum','Durum Tarihi','Durum Notu','Hatırlatma','Ürünler','PDF'];
   const h=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='﻿'+[b.map(h).join(';'),...l.map(t=>k.map(x=>h(typeof t[x]==='number'?String(t[x]).replace('.',','):t[x])).join(';'))].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='teklifler-'+bugun()+'.csv';document.body.appendChild(a);a.click();a.remove()};
+
+/* ---------- takip & hatırlatma ---------- */
+const secili=new Set();
+const anahtar=t=>t.kod+'|'+t.ref;
+const MOBIL=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function waAc(tel,metin){const n=telNorm(tel),q=(n?'phone='+n+'&':'')+'text='+encodeURIComponent(metin);
+  if(MOBIL){location.href='whatsapp://send?'+q;return}
+  let t=null;try{t=localStorage.getItem('yk_wa')}catch(e){}
+  if(!t){t=confirm('WhatsApp masaüstü uygulaması ile açılsın mı?\n\nTamam: masaüstü uygulaması · İptal: WhatsApp Web\n(Seçiminiz hatırlanır.)')?'app':'web';try{localStorage.setItem('yk_wa',t)}catch(e){}}
+  if(t==='app')location.href='whatsapp://send?'+q;else window.open('https://web.whatsapp.com/send?'+q,'_blank')}
+const gunSay=t=>t.tarih?gunFark(t.tarih,bugun()):0;
+function takipte(){const s=$('#kSatisci').value,g=+$('#kGun').value,q=$('#kAra').value.toLocaleLowerCase('tr');
+  return V.teklifler.filter(t=>['Açık','Görüşülüyor'].includes(t.durum)&&(!s||t.kod===s)&&gunSay(t)>=g&&(!q||(t.unvan+' '+t.ref+' '+(t.yetkili||'')).toLocaleLowerCase('tr').includes(q)))}
+function takipCiz(){
+  const s=$('#kSatisci').value;$('#kSatisci').innerHTML='<option value="">Tümü</option>'+V.satiscilar.map(x=>`<option value="${esc(x.kod)}">${esc(x.ad)} (${esc(x.kod)})</option>`).join('');$('#kSatisci').value=s;
+  const l=takipte(),gor=new Set(l.map(anahtar));[...secili].forEach(k=>{if(!gor.has(k))secili.delete(k)});
+  const gruplar={};l.forEach(t=>(gruplar[t.kod]=gruplar[t.kod]||[]).push(t));
+  $('#takipListe').innerHTML=Object.keys(gruplar).length?Object.keys(gruplar).sort().map(kod=>{
+    const st=V.satiscilar.find(x=>x.kod===kod)||{ad:gruplar[kod][0].satisci,kod},m=gruplar[kod].sort((a,b)=>gunSay(b)-gunSay(a));
+    const tl=m.reduce((a,t)=>a+(+t.toplamTL||0),0),usd=m.reduce((a,t)=>a+(+t.toplamUSD||0),0);
+    return`<div class="kart"><div class="grupBas"><input type="checkbox" class="sec" data-grup="${esc(kod)}" aria-label="Hepsini seç" ${m.every(t=>secili.has(anahtar(t)))?'checked':''}>
+      <h2>${esc(st.ad)} <span class="not">${esc(kod)} · ${m.length} teklif · ${esc([tl?para(tl,'TL'):'',usd?para(usd,'USD'):''].filter(Boolean).join(' + ')||'-')}</span></h2>
+      ${st.tel?`<button class="btn kucuk wa" data-wagrup="${esc(kod)}" type="button">Satışçıya WhatsApp (liste)</button>`:'<span class="not">Telefon yok</span>'}${st.eposta?'':'<span class="not">· E-posta yok</span>'}</div>
+      <table class="t stack"><thead><tr><th></th><th>Müşteri</th><th>Referans</th><th>Bekleme</th><th class="n">Tutar (KDV hariç)</th><th>Durum</th><th>Takip</th><th></th></tr></thead><tbody>
+      ${m.map(t=>{const g=gunSay(t);return`<tr><td><input type="checkbox" class="sec" data-k="${esc(anahtar(t))}" aria-label="Seç" ${secili.has(anahtar(t))?'checked':''}></td>
+        <td><b>${esc(t.unvan)}</b>${t.yetkili||t.tel?`<div class="not">${esc([t.yetkili?'Sn. '+t.yetkili:'',t.tel].filter(Boolean).join(' · '))}</div>`:''}</td>
+        <td style="white-space:nowrap">${esc(t.ref)}<div class="not">${esc(trTarih(t.tarih))}</div></td>
+        <td><span class="gun${g>=14?' g14':g>=7?' g7':''}">${g} gün</span></td><td class="n">${esc(tutar(t))}</td>
+        <td><span class="rozet" data-d="${esc(t.durum)}">${esc(t.durum)}</span>${t.durumNotu?`<div class="not">${esc(t.durumNotu)}</div>`:''}</td>
+        <td class="not">${t.hatirlatma?esc(t.hatirlatma+' hatırlatma'):'Hatırlatılmadı'}${t.sonHatirlatma?`<div>Son: ${esc(trTarih(t.sonHatirlatma))}</div>`:''}</td>
+        <td style="white-space:nowrap">${st.tel?`<button class="btn kucuk wa" data-wasat="${esc(anahtar(t))}" type="button">Satışçıya</button> `:''}${t.tel?`<button class="btn kucuk" data-wamus="${esc(anahtar(t))}" type="button">Müşteriye</button>`:''}</td></tr>`}).join('')}
+      </tbody></table></div>`}).join(''):'<div class="kart"><p class="not" style="margin:0">Bu süzgece uyan takipte teklif yok.</p></div>';
+  $('#kSay').textContent=l.length+' teklif takipte · '+secili.size+' seçili';$('#kGonder').disabled=!secili.size;
+}
+['#kSatisci','#kGun'].forEach(x=>$(x).onchange=takipCiz);$('#kAra').oninput=takipCiz;
+$('#kHepsi').onclick=()=>{takipte().forEach(t=>secili.add(anahtar(t)));takipCiz()};
+const bul=k=>V.teklifler.find(t=>anahtar(t)===k);
+const notEk=()=>{const n=$('#kNot').value.trim();return n?'\n\nNot: '+n:''};
+const satisciMesaji=(st,lst)=>`Merhaba ${st.ad}, aşağıdaki teklif${lst.length>1?'ler':''} için müşteriyle görüşüp sonucu uygulamada (Tekliflerim) günceller misin?\n\n`+lst.map(t=>`• ${t.unvan} – ${t.ref} (${trTarih(t.tarih)}, ${gunSay(t)} gündür ${t.durum}) – ${tutar(t)}`).join('\n')+notEk()+'\n\nTeşekkürler.';
+function kaydetWa(lst){lst.forEach(t=>{api('y_hatirlat_kaydet',{ref:t.ref,kod:t.kod}).then(()=>{t.hatirlatma=(t.hatirlatma||0)+1;t.sonHatirlatma=bugun();takipCiz();teklifCiz()}).catch(()=>{})})}
+$('#takipListe').addEventListener('change',e=>{const c=e.target;if(c.dataset.k){c.checked?secili.add(c.dataset.k):secili.delete(c.dataset.k);takipCiz()}
+  else if(c.dataset.grup){takipte().filter(t=>t.kod===c.dataset.grup).forEach(t=>c.checked?secili.add(anahtar(t)):secili.delete(anahtar(t)));takipCiz()}});
+$('#takipListe').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.wasat){const t=bul(b.dataset.wasat),st=V.satiscilar.find(x=>x.kod===t.kod);waAc(st.tel,satisciMesaji(st,[t]));kaydetWa([t])}
+  else if(b.dataset.wagrup){const st=V.satiscilar.find(x=>x.kod===b.dataset.wagrup);let lst=takipte().filter(t=>t.kod===st.kod);const sec=lst.filter(t=>secili.has(anahtar(t)));if(sec.length)lst=sec;waAc(st.tel,satisciMesaji(st,lst));kaydetWa(lst)}
+  else if(b.dataset.wamus){const t=bul(b.dataset.wamus),st=V.satiscilar.find(x=>x.kod===t.kod)||{};
+    waAc(t.tel,`Merhaba${t.yetkili?' Sn. '+t.yetkili:''}, 3 Bay Teknoloji olarak ${trTarih(t.tarih)} tarihli ${t.ref} referanslı Arvento araç takip fiyat teklifimizi hatırlatmak isteriz. Sorularınız için satış temsilcimiz ${st.ad||t.satisci}${st.tel?' ('+st.tel+')':''} her zaman ulaşılabilir.\n\n3 Bay Teknoloji ve Bilişim Sistemleri`);kaydetWa([t])}});
+$('#kGonder').onclick=async()=>{const lst=[...secili].map(bul).filter(Boolean);if(!lst.length)return;
+  const ss=new Set(lst.map(t=>t.kod));if(!confirm(lst.length+' teklif için '+ss.size+' satışçıya hatırlatma e-postası gönderilsin mi?'))return;
+  $('#kGonder').disabled=true;try{const j=await api('y_hatirlat_sec',{teklifler:lst.map(t=>({ref:t.ref,kod:t.kod})),not:$('#kNot').value.trim()});
+    bildir(j.satisci+' satışçıya '+j.teklif+' teklif için e-posta gönderildi.'+(j.epostasiz.length?' E-postası olmayan: '+j.epostasiz.join(', '):''),7000);secili.clear();await yukle(true)}
+  catch(err){bildir(err.message,6000)}finally{takipCiz()}};
 
 /* ---------- satışçılar ---------- */
 let duzenlenen=null;

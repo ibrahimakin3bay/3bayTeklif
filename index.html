@@ -700,8 +700,9 @@ const sipKaydetTaslak=()=>{const k=JSON.parse(JSON.stringify(SIP));k.evraklar=[]
 function segBagla(id,deger,deg){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.v===deger);b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));deg(b.dataset.v)}})}
 
 /* ---- veri ---- */
+let sipCariAciklama='';
 async function sipVeriCek(){if(!MERKEZ||!girisli())return;
-  try{const [st,ca]=await Promise.all([api('stok'),api('cariler')]);sipStok=st;sipCariler=ca.cariler||[];ls.set('tk_stok',st);ls.set('tk_cariler',sipCariler)}
+  try{const [st,ca]=await Promise.all([api('stok'),api('cariler')]);sipStok=st;sipCariler=ca.cariler||[];sipCariAciklama=ca.aciklama||'';if(sipCariAciklama&&$('#cariSonuc')&&!$('#cariAra').value)$('#cariSonuc').innerHTML='<p class="ipucu">'+esc(sipCariAciklama)+'</p>';ls.set('tk_stok',st);ls.set('tk_cariler',sipCariler)}
   catch(e){sipStok=sipStok||ls.get('tk_stok',null);sipCariler=sipCariler.length?sipCariler:ls.get('tk_cariler',[]);bildir('Stok/cari alınamadı: '+e.message,5000)}}
 const depoAdi=a=>{const d=(sipStok&&sipStok.depolar||[]).find(x=>x.ambar===a);return d?d.ad:a};
 const stokBul=kod=>(sipStok&&sipStok.urunler||[]).find(u=>u.kod===kod);
@@ -747,7 +748,8 @@ function onayCiz(){const y=SIP.onay.yontem;$('#onayEkran').hidden=y!=='ekran';$(
 
 /* ---- olaylar ---- */
 $$('[data-cari]').forEach(b=>b.onclick=()=>{SIP.yeniCari=b.dataset.cari==='yeni';if(SIP.yeniCari)SIP.cari.kod='';sipFormCiz();sipKaydetTaslak()});
-$('#cariAra').oninput=()=>{const q=$('#cariAra').value.trim().toLocaleLowerCase('tr');if(q.length<2){$('#cariSonuc').innerHTML='';return}
+$('#cariAra').oninput=()=>{const q=$('#cariAra').value.trim().toLocaleLowerCase('tr');if(q.length<2){$('#cariSonuc').innerHTML=sipCariAciklama?'<p class="ipucu">'+esc(sipCariAciklama)+'</p>':'';return}
+  if(!sipCariler.length){$('#cariSonuc').innerHTML='<p class="ipucu">'+esc(sipCariAciklama||'Cari listesi boş.')+' Yeni cari olarak ekleyebilirsiniz.</p>';return}
   const l=sipCariler.filter(c=>(c.unvan+' '+c.kod).toLocaleLowerCase('tr').includes(q)).slice(0,30);
   $('#cariSonuc').innerHTML=l.length?l.map(c=>`<button type="button" data-cari-kod="${esc(c.kod)}"><b>${esc(c.unvan||'(ünvan yok)')}</b><small>${esc(c.kod)}${c.bakiye?' · bakiye '+esc(para(c.bakiye,'TL')):''}${c.gecikmis?' · <span style="color:var(--kirmizi)">60+ gün '+esc(para(c.gecikmis,'TL'))+'</span>':''}</small></button>`).join(''):'<p class="ipucu">Bulunamadı. Yeni cari olarak ekleyebilirsiniz.</p>'};
 $('#cariSonuc').onclick=e=>{const b=e.target.closest('[data-cari-kod]');if(!b)return;const c=sipCariler.find(x=>x.kod===b.dataset.cariKod);if(!c)return;

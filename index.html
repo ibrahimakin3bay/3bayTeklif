@@ -226,7 +226,7 @@ table.det li{margin-bottom:4px}
     <h2>Müşteri</h2>
     <div class="seg" role="radiogroup" aria-label="Cari türü"><button type="button" data-cari="mevcut" aria-checked="true">Mevcut cari</button><button type="button" data-cari="yeni" aria-checked="false">Yeni cari</button></div>
     <div id="cariMevcut">
-      <label>Cari ara (ünvan ya da kod)<input id="cariAra" type="search" autocomplete="off" placeholder="En az 2 harf yazın"></label>
+      <label>Cari ara (ünvan, kod ya da vergi no)<input id="cariAra" type="search" autocomplete="off" placeholder="En az 2 harf yazın"></label>
       <div id="cariSonuc" class="cariListe"></div>
       <div id="cariSecili" class="ipucu"></div>
     </div>
@@ -762,10 +762,11 @@ function onayCiz(){const y=SIP.onay.yontem;$('#onayEkran').hidden=y!=='ekran';$(
 $$('[data-cari]').forEach(b=>b.onclick=()=>{SIP.yeniCari=b.dataset.cari==='yeni';if(SIP.yeniCari)SIP.cari.kod='';sipFormCiz();sipKaydetTaslak()});
 $('#cariAra').oninput=()=>{const q=$('#cariAra').value.trim().toLocaleLowerCase('tr');if(q.length<2){$('#cariSonuc').innerHTML=sipCariAciklama?'<p class="ipucu">'+esc(sipCariAciklama)+'</p>':'';return}
   if(!sipCariler.length){$('#cariSonuc').innerHTML='<p class="ipucu">'+esc(sipCariAciklama||'Cari listesi boş.')+' Yeni cari olarak ekleyebilirsiniz.</p>';return}
-  const l=sipCariler.filter(c=>(c.unvan+' '+c.kod).toLocaleLowerCase('tr').includes(q)).slice(0,30);
-  $('#cariSonuc').innerHTML=l.length?l.map(c=>`<button type="button" data-cari-kod="${esc(c.kod)}"><b>${esc(c.unvan||'(ünvan yok)')}</b><small>${esc(c.kod)}${c.bakiye?' · bakiye '+esc(para(c.bakiye,'TL')):''}${c.gecikmis?' · <span style="color:var(--kirmizi)">60+ gün '+esc(para(c.gecikmis,'TL'))+'</span>':''}</small></button>`).join(''):'<p class="ipucu">Bulunamadı. Yeni cari olarak ekleyebilirsiniz.</p>'};
+  const qd=q.replace(/\D/g,'');const l=sipCariler.filter(c=>(c.unvan+' '+c.kod).toLocaleLowerCase('tr').includes(q)||(qd.length>=5&&String(c.vergiNo||'').includes(qd))).sort((a,b)=>(a.pasif?1:0)-(b.pasif?1:0)).slice(0,30);
+  $('#cariSonuc').innerHTML=l.length?l.map(c=>`<button type="button" data-cari-kod="${esc(c.kod)}"><b>${esc(c.unvan||'(ünvan yok)')}</b><small>${esc(c.kod)}${c.vergiNo?' · VN '+esc(c.vergiNo):''}${c.pasif?' · <span style="color:var(--kirmizi)">LOGO\'da pasif</span>':''}${c.bakiye?' · bakiye '+esc(para(c.bakiye,'TL')):''}${c.gecikmis?' · <span style="color:var(--kirmizi)">60+ gün '+esc(para(c.gecikmis,'TL'))+'</span>':''}</small></button>`).join(''):'<p class="ipucu">Bulunamadı. Yeni cari olarak ekleyebilirsiniz.</p>'};
 $('#cariSonuc').onclick=e=>{const b=e.target.closest('[data-cari-kod]');if(!b)return;const c=sipCariler.find(x=>x.kod===b.dataset.cariKod);if(!c)return;
   SIP.cari={kod:c.kod,unvan:c.unvan,vergiDairesi:c.vergiDairesi,vergiNo:c.vergiNo,tel:c.tel,eposta:c.eposta,il:[c.il,c.ilce].filter(Boolean).join(' / '),adres:c.adres};
+  if(c.yetkili&&!SIP.odemeSorumlusu.ad)SIP.odemeSorumlusu.ad=c.yetkili;
   $('#cariSonuc').innerHTML='';$('#cariAra').value='';sipFormCiz();sipKaydetTaslak();if(c.gecikmis)bildir('Dikkat: bu müşterinin 60 günü geçen '+para(c.gecikmis,'TL')+' borcu var.',6000)};
 $('#p-siparis').addEventListener('input',e=>{const id=e.target.id||'';
   const m={'s-unvan':'unvan','s-vd':'vergiDairesi','s-vn':'vergiNo','s-tel':'tel','s-eposta':'eposta','s-il':'il','s-adres':'adres'};

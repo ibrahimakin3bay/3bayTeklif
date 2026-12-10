@@ -91,12 +91,15 @@ const anaDepo=o=>{const d=V.depolar.find(x=>x.ambar===o.depo);return d&&d.tur===
 const depoAd=a=>{const d=V.depolar.find(x=>x.ambar===a);return d?d.ad:a};
 const kapali=o=>['Reddedildi','İptal'].includes(o.durum);
 const SEKMELER={
-  'Satış Müdürü':[['onay','Onay bekleyen',o=>o.durum==='Onay Bekliyor'],['acik','Süreçte',o=>!kapali(o)&&o.durum!=='Sevk Edildi'],['tum','Tümü',()=>true]],
+  'Satış Müdürü':[['onay','Sipariş onayı',o=>o.durum==='Onay Bekliyor'],['acik','Süreçte',o=>!kapali(o)&&o.durum!=='Sevk Edildi'],['tum','Tümü',()=>true]],
   'Muhasebe':[['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['tum','Tümü',()=>true]],
   'Finans':[['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['tum','Tümü',()=>true]],
   'Depo':[['sevk','Sevk bekleyen',o=>o.durum==='Faturalandı'&&anaDepo(o)],['hazir','Hazırlanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&anaDepo(o)],['tum','Ana depo tümü',o=>anaDepo(o)]]
 };
-SEKMELER['Yönetici']=[['onay','Onay',SEKMELER['Satış Müdürü'][0][2]],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['tum','Tümü',()=>true]];
+const TSEK=[['tonay','Teklif onayı',t=>t.onayDurumu==='Bekliyor','t'],['tteklif','Teklifler',()=>true,'t']];
+SEKMELER['Satış Müdürü']=[SEKMELER['Satış Müdürü'][0],TSEK[0],...SEKMELER['Satış Müdürü'].slice(1),TSEK[1]];
+SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0][2]],TSEK[0],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['tum','Tümü',()=>true],TSEK[1]];
+let VT=[],seciliT=null;
 const yetki=(...r)=>K&&(K.rol==='Yönetici'||r.includes(K.rol));
 
 $('#gBtn').onclick=async()=>{const kod=$('#gKod').value.trim(),pin=$('#gPin').value.trim();if(!kod||!pin)return;$('#gBtn').disabled=true;
@@ -105,21 +108,40 @@ $('#gBtn').onclick=async()=>{const kod=$('#gKod').value.trim(),pin=$('#gPin').va
 $('#gPin').onkeydown=e=>{if(e.key==='Enter')$('#gBtn').click()};
 $('#cikis').onclick=()=>{K=null;try{sessionStorage.removeItem('op_kim')}catch(e){}location.reload()};
 $('#yenile').onclick=()=>yukle(true);
-async function yukle(bilgi){try{V=await api('op_liste');}catch(e){bildir(e.message,6000);if(/hatalı|şifre/i.test(e.message)){K=null;try{sessionStorage.removeItem('op_kim')}catch(_){}$('#girisP').hidden=false;$('#anaP').hidden=true}return}
+async function yukle(bilgi){try{V=await api('op_liste');VT=yetki('Satış Müdürü')?((await api('op_teklif_liste')).teklifler||[]):[];}catch(e){bildir(e.message,6000);if(/hatalı|şifre/i.test(e.message)){K=null;try{sessionStorage.removeItem('op_kim')}catch(_){}$('#girisP').hidden=false;$('#anaP').hidden=true}return}
   $('#girisP').hidden=true;$('#anaP').hidden=false;$('#sek').hidden=false;$('#yenile').hidden=false;$('#cikis').hidden=false;$('#kim').textContent='· '+K.ad+' ('+K.rol+')';
   const sk=SEKMELER[K.rol]||SEKMELER['Yönetici'];if(!sekme||!sk.some(s=>s[0]===sekme))sekme=sk[0][0];
-  $('#sek').innerHTML=sk.map(s=>`<button role="tab" data-s="${s[0]}" aria-selected="${s[0]===sekme}">${esc(s[1])} · ${V.siparisler.filter(s[2]).length}</button>`).join('');
+  $('#sek').innerHTML=sk.map(s=>`<button role="tab" data-s="${s[0]}" aria-selected="${s[0]===sekme}">${esc(s[1])} · ${(s[3]==='t'?VT:V.siparisler).filter(s[2]).length}</button>`).join('');
   ciz();if(bilgi)bildir('Güncellendi.')}
 $('#sek').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sekme=b.dataset.s;$$('#sek button').forEach(x=>x.setAttribute('aria-selected',x===b));ciz()};
 $('#ara').oninput=ciz;
 function ciz(){const sk=(SEKMELER[K.rol]||SEKMELER['Yönetici']).find(s=>s[0]===sekme),q=$('#ara').value.toLocaleLowerCase('tr');
+  if(sk[3]==='t')return tCiz(sk,q);
   const l=V.siparisler.filter(sk[2]).filter(o=>!q||(o.unvan+' '+o.seri+' '+o.satisci).toLocaleLowerCase('tr').includes(q));
   $('#sayac').textContent=l.length+' sipariş';
   $('#liste').innerHTML=l.length?l.map(o=>`<button type="button" class="sp" data-seri="${esc(o.seri)}" aria-current="${o.seri===secili}"><div class="ust"><b>${esc(o.unvan)}</b><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
     <div class="alt">${esc(o.seri)} · ${esc(trTarih(o.kayit))} · ${esc(o.satisci)} · ${esc(tutar(o))}</div>
     <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
   if(secili)detay(secili)}
-$('#liste').onclick=e=>{const b=e.target.closest('[data-seri]');if(!b)return;secili=b.dataset.seri;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===b));detay(secili)};
+$('#liste').onclick=e=>{const bt=e.target.closest('[data-ref]');if(bt){seciliT=bt.dataset.ref;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===bt));tDetay(seciliT);return}const b=e.target.closest('[data-seri]');if(!b)return;secili=b.dataset.seri;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===b));detay(secili)};
+const ttutar=t=>[t.toplamTL?para(t.toplamTL,'TL'):'',t.toplamUSD?para(t.toplamUSD,'USD'):''].filter(Boolean).join(' + ')||'-';
+const tRozet=t=>t.onayDurumu==='Bekliyor'?'<span class="rozet tur">Onay bekliyor</span>':t.onayDurumu==='Reddedildi'?'<span class="rozet kir">Reddedildi</span>':t.onayDurumu==='Onaylandı'?'<span class="rozet yes">Onaylandı</span>':'';
+function tCiz(sk,q){const l=VT.filter(sk[2]).filter(t=>!q||(t.unvan+' '+t.ref+' '+t.satisci).toLocaleLowerCase('tr').includes(q));
+  $('#sayac').textContent=l.length+' teklif';
+  $('#liste').innerHTML=l.length?l.map(t=>`<button type="button" class="sp" data-ref="${esc(t.ref)}" aria-current="${t.ref===seciliT}"><div class="ust"><b>${esc(t.unvan)}</b>${tRozet(t)||`<span class="rozet gri">${esc(t.durum)}</span>`}</div>
+    <div class="alt">${esc(t.ref)} · ${esc(trTarih(t.tarih))} · ${esc(t.satisci)} · ${esc(ttutar(t))}</div></button>`).join(''):'<div class="kart bos">Onay bekleyen teklif yok.</div>';
+  tDetay(seciliT)}
+function tDetay(ref){const t=VT.find(x=>x.ref===ref);if(!t){$('#detay').innerHTML='<div class="kart bos">Soldan bir teklif seçin.</div>';return}
+  $('#detay').innerHTML=`<div class="kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">${esc(t.ref)} · ${esc(t.unvan)}</h2>${tRozet(t)}</div>
+    <dl><dt>Satışçı</dt><dd>${esc(t.satisci)}</dd><dt>Yetkili</dt><dd>${esc([t.yetkili,t.tel,t.eposta].filter(Boolean).join(' · ')||'-')}</dd><dt>Hat</dt><dd>${esc(t.hat)}</dd>
+    <dt>Tarih / geçerlilik</dt><dd>${esc(trTarih(t.tarih))} → ${esc(trTarih(t.gecerlilik))}</dd><dt>Durum</dt><dd>${esc(t.durum)}${t.durumNotu?' · '+esc(t.durumNotu):''}</dd>
+    ${t.onaylayan?`<dt>Karar</dt><dd>${esc(t.onayDurumu+' · '+t.onaylayan+' · '+t.onayZamani)}${t.onayNotu?' · '+esc(t.onayNotu):''}</dd>`:''}</dl>
+    <div style="white-space:pre-line;background:#f3f6f9;border-radius:8px;padding:10px;font-size:14px">${esc(t.urunler||'')}</div>
+    <div class="kal"><b>Toplam (KDV hariç)</b><b>${esc(ttutar(t))}</b></div>
+    ${t.pdf?`<div style="margin-top:12px"><a class="evr" style="background:var(--mavi2);color:var(--mavi)" href="${esc(t.pdf)}" target="_blank" rel="noopener">Teklif PDF</a></div>`:''}
+    ${t.onayDurumu==='Bekliyor'?`<div style="margin-top:14px;border-top:2px solid var(--mavi);padding-top:12px"><label>Not (ret için zorunlu)<input id="tNot"></label><div class="satir" style="margin-top:10px"><button class="btn yesil" data-t="onayla">Onayla</button><button class="btn kirmizi" data-t="reddet">Reddet</button></div></div>`:''}</div>`;
+  $('#detay').onclick=async e=>{const b=e.target.closest('[data-t]');if(!b)return;const karar=b.dataset.t,not=$('#tNot').value.trim();if(karar==='reddet'&&!not){bildir('Reddetme nedenini not olarak yazın.');return}
+    b.disabled=true;try{await api('op_teklif_karar',{ref:t.ref,karar,not});bildir('Kaydedildi, satışçıya bildirim gitti.');await yukle()}catch(err){bildir(err.message,6000);b.disabled=false}}}
 const rozetSinif=d=>({'Onay Bekliyor':'tur','Evrak Bekleniyor':'tur','Sevk Edildi':'yes','Reddedildi':'kir','İptal':'gri'})[d]||'';
 function dosyaB64(f){return new Promise((ok,h)=>{const r=new FileReader();r.onload=()=>ok({data:String(r.result).split(',')[1],mime:f.type||'application/pdf'});r.onerror=h;r.readAsDataURL(f)})}
 

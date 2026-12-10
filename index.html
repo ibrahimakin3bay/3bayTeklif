@@ -85,7 +85,7 @@ textarea{min-height:80px;resize:vertical}
 .rozet{font-size:12px;padding:2px 8px;border-radius:20px;background:#fff4e0;color:#8a5a00;white-space:nowrap}
 .rozet.ok{background:#e5f5eb;color:var(--yesil)}
 .rozet[data-d="Açık"]{background:var(--mavi2);color:var(--mavi)}.rozet[data-d="Görüşülüyor"]{background:#fff4e0;color:#8a5a00}
-.rozet[data-d="Satışa Döndü"]{background:#e5f5eb;color:var(--yesil)}.rozet[data-d="Kaybedildi"]{background:#fdeaea;color:var(--kirmizi)}.rozet[data-d="Süresi Doldu"]{background:#eceff2;color:#555}
+.rozet[data-d="Satışa Döndü"]{background:#e5f5eb;color:var(--yesil)}.rozet[data-d="Kaybedildi"]{background:#fdeaea;color:var(--kirmizi)}.rozet[data-d="Süresi Doldu"]{background:#eceff2;color:#555}.rozet[data-d="Onay Bekliyor"]{background:#fff4e0;color:#8a5a00}.rozet[data-d="Reddedildi"]{background:#fdeaea;color:var(--kirmizi)}
 .filtre{display:flex;gap:6px;flex-wrap:wrap}.filtre button{min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--cizgi);background:#fff;cursor:pointer;color:var(--ink)}
 .filtre button[aria-pressed=true]{background:var(--mavi);border-color:var(--mavi);color:#fff}
 .gec select{min-height:40px;padding:6px 8px;font-size:14px}.gec .not{display:block;font-size:12.5px;color:var(--gri)}
@@ -583,7 +583,9 @@ function dogrula(){formdanOku();if(!girisli()||!/^\d{4}$/.test(ayar.kod||'')){bi
 $$('[data-aks]').forEach(b=>b.onclick=async()=>{
   if(!dogrula())return;const tur=b.dataset.aks;$$('[data-aks]').forEach(x=>x.disabled=true);bildir('PDF hazırlanıyor…',20000);
   try{
-    await refAyir();const blob=await pdfAl();kaydet(blob);
+    await refAyir();const blob=await pdfAl();
+    if(MERKEZ&&ls.get('tk_tonay',false)){kaydet(blob,true);const d=await onayKontrol(blob);if(d.onay!=='onaylandi'&&d.onay!=='yok'){onayPenceresi(d);return}}
+    else kaydet(blob);
     if(tur==='pdf'){indir(blob,dosyaAdi(T));bildir('PDF indirildi.')}
     else if(tur==='mail'&&!MOBIL){indir(blob,dosyaAdi(T));location.href='mailto:'+encodeURIComponent(T.eposta||'')+'?subject='+encodeURIComponent('Fiyat Teklifi - '+T.ref+' - '+T.unvan)+'&body='+encodeURIComponent(mesaj()+'\n\n(PDF dosyası ektedir.)');bildir('PDF indirildi; açılan e-postaya dosyayı ekleyin.',8000)}
     else await paylasAkisi(blob,tur);
@@ -592,16 +594,26 @@ $$('[data-aks]').forEach(b=>b.onclick=async()=>{
 });
 
 /* ---------- kayıt + merkez ---------- */
-function kaydet(blob){
+async function onayKontrol(blob){
+  bildir('Onay durumu kontrol ediliyor…',20000);
+  if(!T.gonderildi){const j=await merkezeGonder(JSON.parse(JSON.stringify(T)),blob,true,true);if(!j)throw new Error('Teklif onaya gönderilemedi; internet bağlantınızı kontrol edin.');return j}
+  return await api('teklif_onay_durum',{ref:T.ref});
+}
+function onayPenceresi(d){
+  $('#bildirim').style.display='none';tekliflerimCek();
+  if(d.onay==='reddedildi')return pencere('Teklif reddedildi','Satış müdürü bu teklifi reddetti'+(d.onayNotu?': “'+d.onayNotu+'”':'')+'. Teklifi düzenleyip tekrar gönderdiğinizde yeniden onaya düşer.',[{yazi:'Tamam'}]);
+  pencere('Satış müdürü onayında','Teklif '+T.ref+' onaya gönderildi. Onaylandığında e-posta ile bildirim alırsınız; sonra Kayıtlarım → Aç ile açıp müşteriye gönderebilirsiniz.',[{yazi:'Tamam'}]);
+}
+function kaydet(blob,merkezsiz){
   const g=ls.get(K.gec,[]);const i=g.findIndex(x=>x.id===T.id);T.guncelleme=new Date().toLocaleString('tr-TR');
   const kopya=JSON.parse(JSON.stringify(T));if(i>=0)g[i]=kopya;else g.unshift(kopya);ls.set(K.gec,g.slice(0,300));ls.set(K.taslak,T);
-  if(MERKEZ&&!T.gonderildi)merkezeGonder(kopya,blob);
+  if(MERKEZ&&!T.gonderildi&&!merkezsiz)merkezeGonder(kopya,blob);
 }
 function b64(blob){return new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(blob)})}
-async function merkezeGonder(t,blob,sessiz){
-  try{const r=toplamlar(t);await api('teklif',{teklif:{...t,toplamTL:r.TL||0,toplamUSD:r.USD||0},pdfAdi:dosyaAdi(t),pdf:await b64(blob)},90000);
-    isaretle(t.id);if(!sessiz)bildir('Teklif merkeze kaydedildi.');return true
-  }catch(e){if(!sessiz)bildir('Merkeze gönderilemedi ('+e.message+'). Teklif bu cihazda saklandı; Hesabım > Gönderilmeyenleri gönder ile tekrar deneyin.',7000);return false}
+async function merkezeGonder(t,blob,sessiz,yanit){
+  try{const r=toplamlar(t);const j=await api('teklif',{teklif:{...t,toplamTL:r.TL||0,toplamUSD:r.USD||0},pdfAdi:dosyaAdi(t),pdf:await b64(blob)},90000);
+    isaretle(t.id);if(!sessiz)bildir(j.onay==='bekliyor'?'Teklif kaydedildi ve satış müdürü onayına gönderildi.':'Teklif merkeze kaydedildi.');return yanit?j:true
+  }catch(e){if(yanit)return null;if(!sessiz)bildir('Merkeze gönderilemedi ('+e.message+'). Teklif bu cihazda saklandı; Hesabım > Gönderilmeyenleri gönder ile tekrar deneyin.',7000);return false}
 }
 function isaretle(id){const g=ls.get(K.gec,[]);const x=g.find(x=>x.id===id);if(x){x.gonderildi=true;ls.set(K.gec,g)}if(T.id===id){T.gonderildi=true;ls.set(K.taslak,T)}}
 async function kuyruk(){if(!MERKEZ){bildir('Merkez bağlantısı tanımlı değil.');return}
@@ -610,7 +622,7 @@ async function kuyruk(){if(!MERKEZ){bildir('Merkez bağlantısı tanımlı deği
   bildir(n+'/'+bek.length+' teklif gönderildi.');tekliflerimCek()}
 
 /* ---------- giriş ---------- */
-function profilUygula(j){const p=j.profil||{};Object.assign(ayar,{ad:p.ad||'',unvan:p.unvan||'Satış Yöneticisi',tel:p.tel||'',eposta:p.eposta||'',il:p.il||'',sube:p.sube||''});ls.set(K.ayar,ayar);
+function profilUygula(j){const p=j.profil||{};if(typeof j.teklifOnay==='boolean')ls.set('tk_tonay',j.teklifOnay);Object.assign(ayar,{ad:p.ad||'',unvan:p.unvan||'Satış Yöneticisi',tel:p.tel||'',eposta:p.eposta||'',il:p.il||'',sube:p.sube||''});ls.set(K.ayar,ayar);
   if(Array.isArray(j.urunler)){urunler=j.urunler.map(u=>({kod:String(u.kod||''),ad:String(u.ad||''),aciklama:String(u.aciklama||''),kat:String(u.kat||''),pb:String(u.pb||'').toUpperCase()==='USD'?'USD':(u.pb?'TL':'')})).filter(u=>u.ad);ls.set(K.urun,urunler);ls.set('tk_urun_zaman',new Date().toLocaleString('tr-TR'))}
   if(j.abonelik&&typeof j.abonelik==='object'){abonelik={dahil:sayi(j.abonelik.dahil)||ABONELIK_VARSAYILAN.dahil,haric:sayi(j.abonelik.haric)||ABONELIK_VARSAYILAN.haric};ls.set('tk_abonelik2',abonelik);hatCiz()}
   if(Array.isArray(j.durumlar))DURUMLAR=j.durumlar;
@@ -640,16 +652,16 @@ function liste(){
 function gecmisCiz(){
   $$('#filtre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filtre));$('#filtre').hidden=!MERKEZ;
   const q=($('#ara').value||'').toLocaleLowerCase('tr');
-  const l=liste().filter(x=>(filtre==='tumu'||(filtre==='takip'?['Açık','Görüşülüyor','Gönderilmedi'].includes(x.durum):x.durum===filtre))&&(!q||((x.unvan||'')+' '+(x.ref||'')).toLocaleLowerCase('tr').includes(q)));
+  const l=liste().filter(x=>(filtre==='tumu'||(filtre==='takip'?['Açık','Görüşülüyor','Gönderilmedi','Onay Bekliyor','Reddedildi'].includes(x.durum):x.durum===filtre))&&(!q||((x.unvan||'')+' '+(x.ref||'')).toLocaleLowerCase('tr').includes(q)));
   $('#gecmisListe').innerHTML=l.length?l.map((x,i)=>`<div class="gec" data-i="${i}">
     <div class="bilgi"><b>${esc(x.unvan||'-')}</b><span class="ipucu">${esc(x.ref||'taslak')} · ${esc(trTarih(x.tarih))} (${esc(gunOnce(x.tarih))}) · ${esc(x.tutar||'-')}</span>${x.not?`<span class="not">${esc(x.not)}</span>`:''}</div>
     ${x.durum?`<span class="rozet" data-d="${esc(x.durum)}">${esc(x.durum)}</span>`:''}
     <div class="aksl">
-      ${x.sunucu?`<select data-durum="${esc(x.ref)}" aria-label="Durum">${DURUMLAR.map(d=>`<option${d===x.durum?' selected':''}>${esc(d)}</option>`).join('')}</select>`:''}
+      ${x.sunucu?`<select data-durum="${esc(x.ref)}" aria-label="Durum"${['Onay Bekliyor','Reddedildi'].includes(x.durum)?' disabled title="Satış müdürü onayı"':''}>${['Onay Bekliyor','Reddedildi'].includes(x.durum)?`<option selected>${esc(x.durum)}</option>`:''}${DURUMLAR.map(d=>`<option${d===x.durum?' selected':''}>${esc(d)}</option>`).join('')}</select>`:''}
       ${x.tel?`<button class="btn wa" data-hat="${i}" type="button">Hatırlat</button>`:''}
       ${x.veri?`<button class="btn" data-ac="${i}" type="button">Aç</button><button class="btn" data-kopya="${i}" type="button">Kopyala</button>`:''}
-      ${x.veri&&MERKEZ&&x.durum!=='Kaybedildi'?`<button class="btn dolu" data-sipdon="${i}" type="button">Siparişe dönüştür</button>`:''}
-      ${x.pdf?`<a class="btn" href="${esc(x.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}
+      ${x.veri&&MERKEZ&&!['Kaybedildi','Onay Bekliyor','Reddedildi'].includes(x.durum)?`<button class="btn dolu" data-sipdon="${i}" type="button">Siparişe dönüştür</button>`:''}
+      ${x.pdf&&!['Onay Bekliyor','Reddedildi'].includes(x.durum)?`<a class="btn" href="${esc(x.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}
     </div></div>`).join(''):`<p class="ipucu">${filtre==='takip'?'Takipte bekleyen teklif yok.':'Bu süzgece uyan teklif yok.'}</p>`;
   gecmisCiz.son=l;
 }

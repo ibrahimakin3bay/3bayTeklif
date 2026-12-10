@@ -108,7 +108,7 @@ $('#gBtn').onclick=async()=>{const kod=$('#gKod').value.trim(),pin=$('#gPin').va
 $('#gPin').onkeydown=e=>{if(e.key==='Enter')$('#gBtn').click()};
 $('#cikis').onclick=()=>{K=null;try{sessionStorage.removeItem('op_kim')}catch(e){}location.reload()};
 $('#yenile').onclick=()=>yukle(true);
-async function yukle(bilgi){try{V=await api('op_liste');VT=yetki('Satış Müdürü')?((await api('op_teklif_liste')).teklifler||[]):[];}catch(e){bildir(e.message,6000);if(/hatalı|şifre/i.test(e.message)){K=null;try{sessionStorage.removeItem('op_kim')}catch(_){}$('#girisP').hidden=false;$('#anaP').hidden=true}return}
+async function yukle(bilgi){try{V=await api('op_liste');VT=[];if(yetki('Satış Müdürü'))try{VT=(await api('op_teklif_liste')).teklifler||[]}catch(e){if(!/Bilinmeyen işlem/.test(e.message))throw e}}catch(e){bildir(e.message,6000);if(/hatalı|şifre/i.test(e.message)){K=null;try{sessionStorage.removeItem('op_kim')}catch(_){}$('#girisP').hidden=false;$('#anaP').hidden=true}return}
   $('#girisP').hidden=true;$('#anaP').hidden=false;$('#sek').hidden=false;$('#yenile').hidden=false;$('#cikis').hidden=false;$('#kim').textContent='· '+K.ad+' ('+K.rol+')';
   const sk=SEKMELER[K.rol]||SEKMELER['Yönetici'];if(!sekme||!sk.some(s=>s[0]===sekme))sekme=sk[0][0];
   $('#sek').innerHTML=sk.map(s=>`<button role="tab" data-s="${s[0]}" aria-selected="${s[0]===sekme}">${esc(s[1])} · ${(s[3]==='t'?VT:V.siparisler).filter(s[2]).length}</button>`).join('');

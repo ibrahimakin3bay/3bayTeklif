@@ -12,6 +12,7 @@
 :root{--mavi:#005BAA;--mavi2:#e8f1fa;--ink:#16202a;--gri:#5d6b78;--cizgi:#d6dee6;--bg:#f3f6f9;--kirmizi:#c62828;--yesil:#1b7f3b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.kurBilgi{font-size:13px;color:var(--gri,#5d6b78);margin-top:4px}.kurNot{font-size:10.5px;color:#5d6b78;text-align:right;margin:4px 0 0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -450,7 +451,11 @@ function kalemCiz(){
   toplamCiz();
 }
 function toplamlar(t){const r={};t.kalemler.forEach(k=>{if(!k.ad)return;r[k.pb]=(r[k.pb]||0)+sayi(k.fiyat)*sayi(k.adet)});return r}
-function toplamCiz(){const r=toplamlar(T);$('#toplamlar').innerHTML=Object.keys(r).length?Object.entries(r).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV dahil: ${esc(para(v*(1+KDV/100),pb))}</div>`).join(''):''}
+const KUR=()=>{const k=ls.get('tk_kur',null);return k&&k.kur>0?k:null};
+const trT=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
+function kurSatir(usd){const k=KUR();return usd&&k?`<div class="kurBilgi">≈ ${esc(para(usd*k.kur,'TL'))} KDV hariç · TCMB döviz satış ${esc(String(k.kur).replace('.',','))} TL (${esc(trT(k.tarih))})</div>`:''}
+async function kurTazele(){if(!MERKEZ||!girisli())return;try{const k=await api('kur',{},20000);if(k&&k.kur>0){ls.set('tk_kur',k);toplamCiz();if(typeof sipToplamCiz==='function')sipToplamCiz()}}catch(e){}}
+function toplamCiz(){const r=toplamlar(T);$('#toplamlar').innerHTML=Object.keys(r).length?Object.entries(r).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV dahil: ${esc(para(v*(1+KDV/100),pb))}</div>`).join('')+kurSatir(r.USD):''}
 
 $('#kalemler').addEventListener('input',e=>{const el=e.target,row=el.closest('.kalem');if(!row)return;const k=T.kalemler[+row.dataset.i],a=el.dataset.k;
   k[a]=el.value;
@@ -494,7 +499,7 @@ function belge(t,bol){
   const tablo=`<h3>FİYAT TEKLİFİ <span style="font-size:14px;color:var(--mavi)">(HAT ${hatD?'DAHİL':'HARİÇ'})</span></h3><table class="fiyat"><thead><tr><th style="width:52px">Sıra No</th><th>Ürün</th><th style="width:110px">Birim Fiyat</th><th style="width:52px">Adet</th><th style="width:120px">Toplam Fiyat</th></tr></thead><tbody>
     ${dolu.length?dolu.map((k,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(k.ad)}</b>${k.kod||k.aciklama?`<span class="acik">${esc([k.kod,k.aciklama].filter(Boolean).join(' · '))}</span>`:''}</td><td class="n">${esc(para(sayi(k.fiyat),k.pb))}</td><td class="c">${esc(sayi(k.adet))}</td><td class="n"><b>${esc(para(sayi(k.fiyat)*sayi(k.adet),k.pb))}</b></td></tr>`).join(''):'<tr><td colspan="5" class="c">Ürün eklenmedi</td></tr>'}
     </tbody></table>
-    <table class="top">${Object.entries(r).map(([pb,v])=>`<tr><td>Toplam (KDV hariç)</td><td>${esc(para(v,pb))}</td></tr><tr><td>KDV (%${KDV})</td><td>${esc(para(v*KDV/100,pb))}</td></tr><tr class="g"><td>Genel Toplam (KDV dahil)</td><td>${esc(para(v*(1+KDV/100),pb))}</td></tr>`).join('')}</table>`;
+    <table class="top">${Object.entries(r).map(([pb,v])=>`<tr><td>Toplam (KDV hariç)</td><td>${esc(para(v,pb))}</td></tr><tr><td>KDV (%${KDV})</td><td>${esc(para(v*KDV/100,pb))}</td></tr><tr class="g"><td>Genel Toplam (KDV dahil)</td><td>${esc(para(v*(1+KDV/100),pb))}</td></tr>`).join('')}</table>${usdVar&&KUR()?`<p class="kurNot">Bilgi: ${esc(trT(KUR().tarih))} tarihli TCMB döviz satış kuru 1 USD = ${esc(String(KUR().kur).replace('.',','))} TL'dir. Faturada fatura günündeki kur uygulanır.</p>`:''}`;
   const ab=sayi(abonelik[hatD?'dahil':'haric']),ekler=String(t.ek||'').split('\n').map(s=>s.trim()).filter(Boolean);
   const detay=`<h4 style="font-size:15px;margin-top:16px">Detaylar</h4><table class="det">
     <tr><td>K.D.V.</td><td>: %${KDV} KDV birim ve toplam fiyatlara dahil değildir.</td></tr>
@@ -622,7 +627,7 @@ async function kuyruk(){if(!MERKEZ){bildir('Merkez bağlantısı tanımlı deği
   bildir(n+'/'+bek.length+' teklif gönderildi.');tekliflerimCek()}
 
 /* ---------- giriş ---------- */
-function profilUygula(j){const p=j.profil||{};if(typeof j.teklifOnay==='boolean')ls.set('tk_tonay',j.teklifOnay);Object.assign(ayar,{ad:p.ad||'',unvan:p.unvan||'Satış Yöneticisi',tel:p.tel||'',eposta:p.eposta||'',il:p.il||'',sube:p.sube||''});ls.set(K.ayar,ayar);
+function profilUygula(j){const p=j.profil||{};if(j.kur&&j.kur.kur>0)ls.set('tk_kur',j.kur);if(typeof j.teklifOnay==='boolean')ls.set('tk_tonay',j.teklifOnay);Object.assign(ayar,{ad:p.ad||'',unvan:p.unvan||'Satış Yöneticisi',tel:p.tel||'',eposta:p.eposta||'',il:p.il||'',sube:p.sube||''});ls.set(K.ayar,ayar);
   if(Array.isArray(j.urunler)){urunler=j.urunler.map(u=>({kod:String(u.kod||''),ad:String(u.ad||''),aciklama:String(u.aciklama||''),kat:String(u.kat||''),pb:String(u.pb||'').toUpperCase()==='USD'?'USD':(u.pb?'TL':'')})).filter(u=>u.ad);ls.set(K.urun,urunler);ls.set('tk_urun_zaman',new Date().toLocaleString('tr-TR'))}
   if(j.abonelik&&typeof j.abonelik==='object'){abonelik={dahil:sayi(j.abonelik.dahil)||ABONELIK_VARSAYILAN.dahil,haric:sayi(j.abonelik.haric)||ABONELIK_VARSAYILAN.haric};ls.set('tk_abonelik2',abonelik);hatCiz()}
   if(Array.isArray(j.durumlar))DURUMLAR=j.durumlar;
@@ -754,7 +759,7 @@ function sipKalemCiz(){
   sipToplamCiz();
 }
 function sipToplamlar(){const t={TL:0,USD:0};SIP.kalemler.forEach(k=>{if(!k.ad)return;const net=k.kdvDahil?sayi(k.fiyat)/(1+KDV/100):sayi(k.fiyat);t[k.pb]+=net*sayi(k.adet)});return t}
-function sipToplamCiz(){const t=sipToplamlar();$('#sToplam').innerHTML=Object.entries(t).filter(([,v])=>v).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV: ${esc(para(v*KDV/100,pb))} · KDV dahil: <b>${esc(para(v*(1+KDV/100),pb))}</b></div>`).join('')}
+function sipToplamCiz(){const t=sipToplamlar();$('#sToplam').innerHTML=Object.entries(t).filter(([,v])=>v).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV: ${esc(para(v*KDV/100,pb))} · KDV dahil: <b>${esc(para(v*(1+KDV/100),pb))}</b></div>`).join('')+kurSatir(t.USD)}
 function evrakCiz(){$('#evrakListe').innerHTML=SIP.evraklar.length?SIP.evraklar.map((e,i)=>`<div class="evr"><span><b>${esc(e.tur)}</b> · ${esc(e.ad)}</span><button class="btn sil" type="button" data-evsil="${i}" aria-label="Kaldır">✕</button></div>`).join(''):'<p class="ipucu" style="margin:0 0 8px">Henüz evrak eklenmedi.</p>'}
 function onayCiz(){const y=SIP.onay.yontem;$('#onayEkran').hidden=y!=='ekran';$('#onayLinkIpucu').hidden=y!=='link';$('#onayIslak').hidden=y!=='islak';$('#islakAd').textContent=SIP.onay.foto?SIP.onay.foto.ad:'';if(y==='ekran')imzaHazirla()}
 
@@ -937,7 +942,7 @@ T=ls.get(K.taslak,null)||bosTeklif();
 if(!T.refKilit&&T.tarih!==bugun()){T.tarih=bugun();T.gecerlilik=gunEkle(T.tarih,15)}
 formaYaz();urunListeCiz();hesapCiz();
 girisYenile(true);
-if(MERKEZ&&girisli())sipVeriCek();
+if(MERKEZ&&girisli())sipVeriCek();if(MERKEZ&&girisli())kurTazele();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>

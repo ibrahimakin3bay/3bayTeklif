@@ -175,6 +175,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
   <div class="kart">
     <h2>LOGO aktarımı</h2>
     <p style="margin:0">Son stok aktarımı: <b id="lSon">—</b> · Stokta <b id="lUrun">0</b> satır, <b id="lCari">0</b> cari.</p>
+    <p style="margin:8px 0 0">TCMB USD satış kuru: <b id="kKur">—</b> <span id="kHata" style="color:var(--kirmizi,#c62828)"></span> <button class="btn" type="button" id="kGuncelle" style="margin-left:8px">Kuru şimdi güncelle</button></p>
     <p class="ipucu">LOGO'dan aldığınız Excel'leri Drive'daki klasöre bırakın. Dosya adında <b>STOK</b>, <b>CARİ</b> ya da <b>FİYAT</b> geçmeli. Her sabah 08:00'de otomatik okunur.</p>
     <div class="satir" style="margin-top:10px"><a class="btn" id="lKlasor" href="#" target="_blank" rel="noopener">Drive klasörünü aç</a><button class="btn dolu" id="lAktar" type="button">Şimdi aktar</button></div>
   </div>
@@ -394,7 +395,7 @@ $('#sKaydet').onclick=async()=>{const il=$('#sIl').value;if(!$('#sAd').value.tri
 let SV=null,pDuz=null;
 function sipCiz(){if(!SV)return;const a=SV.ayarlar;
   if(!(document.activeElement&&document.activeElement.closest('#p-siparis'))){$('#oKural').value=a.onayKurali;$('#oEsik').value=a.onayEsigi||'';$('#oOdeme').checked=a.sevkOdemeSarti}
-  $('#lSon').textContent=a.sonAktarim||'—';$('#lUrun').textContent=SV.stokOzet.urun;$('#lCari').textContent=SV.stokOzet.cari;$('#lKlasor').href=a.logoKlasor||'#';
+  $('#lSon').textContent=a.sonAktarim||'—';const kb=a.kur||{};$('#kKur').textContent=kb.kur>0?String(kb.kur).replace('.',',')+' TL ('+String(kb.tarih||'').split('-').reverse().join('.')+')':'alınamadı';$('#kHata').textContent=kb.hata?'Son hata: '+kb.hata:'';$('#lUrun').textContent=SV.stokOzet.urun;$('#lCari').textContent=SV.stokOzet.cari;$('#lKlasor').href=a.logoKlasor||'#';
   $('#pRol').innerHTML=SV.roller.map(x=>`<option>${esc(x)}</option>`).join('');
   $('#depoTablo').innerHTML=`<thead><tr><th>LOGO ambarı</th><th>Görünen ad</th><th>Tür</th>${V.satiscilar.map(s=>`<th title="${esc(s.ad)}">${esc(s.ad.split(' ')[0])}<div class="not">${esc(s.kod)}</div></th>`).join('')}<th>Herkes</th><th></th></tr></thead><tbody>
     ${SV.depolar.map((d,i)=>`<tr data-i="${i}"><td><b>${esc(d.ambar)}</b></td><td><input data-f="ad" value="${esc(d.ad)}" style="min-height:36px;width:180px"></td>
@@ -404,6 +405,7 @@ function sipCiz(){if(!SV)return;const a=SV.ayarlar;
       <td><button class="btn kucuk" data-dkaydet="${i}" type="button">Kaydet</button></td></tr>`).join('')}</tbody>`;
   $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button></td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
 $('#oKaydet').onclick=async()=>{try{await api('y_siparis_ayar',{ayarlar:{onayKurali:$('#oKural').value,onayEsigi:$('#oEsik').value.replace(',','.'),sevkOdemeSarti:$('#oOdeme').checked}});await yukle(true);bildir('Kaydedildi.')}catch(e){bildir(e.message,5000)}};
+$('#kGuncelle').onclick=async()=>{const b=$('#kGuncelle');b.disabled=true;try{const k=await api('y_kur_guncelle');bildir(k.kur>0&&!k.hata?'Kur güncellendi: '+String(k.kur).replace('.',',')+' TL':'Kur alınamadı: '+(k.hata||'bilinmeyen hata'),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{b.disabled=false}};
 $('#lAktar').onclick=async()=>{$('#lAktar').disabled=true;bildir('LOGO dosyaları okunuyor…',60000);try{const j=await api('y_logo_aktar');bildir('Aktarıldı: '+[j.stok?j.stok.satir+' stok satırı':'',j.cari?j.cari.cari+' cari':'',j.fiyat?j.fiyat.urun+' ürün fiyatı':''].filter(Boolean).join(', ')+(j.stok&&j.stok.yeniAmbar.length?' · yeni ambar: '+j.stok.yeniAmbar.join(', '):''),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{$('#lAktar').disabled=false}};
 $('#depoTablo').addEventListener('click',async e=>{const i=e.target.dataset.dkaydet;if(i==null)return;const tr=e.target.closest('tr'),d=SV.depolar[+i];
   const sat=[...tr.querySelectorAll('[data-s]')].filter(x=>x.checked).map(x=>x.dataset.s);

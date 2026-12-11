@@ -25,6 +25,8 @@
 .cubuk i{display:block;height:100%;border-radius:7px;background:#9cc0e4}.cubuk i.ok{background:var(--yesil,#1b7f3b)}
 .cubuk em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#16202a}
 .hg small{color:var(--gri)}.hg .prim{color:var(--yesil,#1b7f3b);font-weight:700}
+.ayCip{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}.ayCip button{flex:0 0 auto;border:1px solid var(--cizgi);background:#fff;border-radius:20px;padding:6px 14px;min-height:38px;font-weight:600;color:var(--mavi);cursor:pointer}.ayCip button[aria-selected=true]{background:var(--mavi);color:#fff;border-color:var(--mavi)}
+.hs{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef2f5;font-size:14px}.hs small{display:block;color:var(--gri)}.hs b{white-space:nowrap}
 .karsila{position:fixed;inset:0;background:rgba(11,47,82,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .karsila div{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px}
 .karsila h3{margin:0 0 8px;color:var(--mavi);font-size:20px}
@@ -315,9 +317,11 @@ table.det li{margin-bottom:4px}
   </div>
   <div id="hDemoBant" class="demoBant" hidden>DEMO verisi gösteriliyor · gerçek satışlarınız değildir</div>
   <div id="hMotiv" class="kart motiv" hidden></div>
+  <div class="ayCip" id="hAylar" role="tablist" aria-label="Ay seçimi"></div>
   <div class="hKpi" id="hKpi"></div>
   <div id="hGruplar"></div>
-  <div class="kart"><h2>Son 6 ay</h2><div id="hGecmis"></div></div>
+  <div class="kart"><h2 id="hSatBas">Bu ayın satışları</h2><div id="hSatislar"></div></div>
+  <div class="kart"><h2>Aylara göre</h2><div id="hGecmis"></div></div>
   <p class="ipucu" id="hNot"></p>
 </section>
 
@@ -964,22 +968,28 @@ $('#stokAra').oninput=stokCiz;
 /* ---------- sekmeler ---------- */
 /* ---------- hedef & motivasyon ---------- */
 const AYADI=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-let HP=null;
+let HP=null,HAY='';
 $('#hDemo').checked=!!ls.get('tk_demo',false);
-$('#hDemo').onchange=()=>{ls.set('tk_demo',$('#hDemo').checked);hedefCek()};
+$('#hDemo').onchange=()=>{ls.set('tk_demo',$('#hDemo').checked);HAY='';hedefCek()};
+$('#hAylar').onclick=e=>{const b=e.target.closest('[data-ay]');if(!b)return;HAY=b.dataset.ay;hedefCek()};
+$('#hGecmis').onclick=e=>{const r=e.target.closest('[data-ay]');if(!r)return;HAY=r.dataset.ay;hedefCek().then(()=>window.scrollTo(0,0))};
 async function hedefCek(){if(!MERKEZ||!girisli()){$('#hGruplar').innerHTML='<p class="ipucu">Hedeflerinizi görmek için Hesabım sekmesinden giriş yapın.</p>';return null}
   $('#hDemoBant').hidden=!$('#hDemo').checked;
-  try{HP=await api('performans',{demo:$('#hDemo').checked},30000);hedefCiz();return HP}catch(e){$('#hGruplar').innerHTML='<p class="ipucu">'+esc(e.message)+'</p>';return null}}
+  try{HP=await api('performans',{demo:$('#hDemo').checked,ay:HAY},30000);HAY=HP.ay;hedefCiz();return HP}catch(e){$('#hGruplar').innerHTML='<p class="ipucu">'+esc(e.message)+'</p>';return null}}
 function hedefCiz(){if(!HP)return;const b=HP.buAy,m=HP.motivasyon;
-  $('#hAy').textContent='· '+AYADI[+b.ay.slice(5,7)-1]+' '+b.ay.slice(0,4)+' ('+HP.gun+'/'+HP.ayGun+' gün)';
-  $('#hMotiv').hidden=false;$('#hMotiv').innerHTML=`<b>${esc(m.selam)}</b><p>“${esc(m.cumle)}”</p>${m.durum?`<span class="dur">${esc(m.durum)}</span>`:''}`;
-  $('#hKpi').innerHTML=`<div><span>Bu ay ciro</span><b>${esc(para(Math.round(b.ciro),'TL'))}</b></div><div><span>Sipariş</span><b>${b.siparis}</b></div><div><span>Kazanılan prim</span><b style="color:var(--yesil,#1b7f3b)">${esc(para(b.prim,'TL'))}</b></div>`;
+  $('#hAy').textContent='· '+AYADI[+b.ay.slice(5,7)-1]+' '+b.ay.slice(0,4)+(HP.devam?' ('+HP.gun+'/'+HP.ayGun+' gün)':'');
+  $('#hAylar').innerHTML=HP.aylar.map(a=>`<button type="button" role="tab" data-ay="${a}" aria-selected="${a===HP.ay}">${AYADI[+a.slice(5,7)-1].slice(0,3)}${a.slice(0,4)!==HP.ay.slice(0,4)?' '+a.slice(2,4):''}</button>`).join('');
+  const sc=$('#hAylar [aria-selected=true]');if(sc)sc.scrollIntoView({inline:'center',block:'nearest'});
+  $('#hSatBas').textContent=AYADI[+b.ay.slice(5,7)-1]+' satışları ('+HP.satislar.length+')';
+  $('#hSatislar').innerHTML=HP.satislar.length?HP.satislar.map(x=>`<div class="hs"><div><b style="white-space:normal">${esc(x.musteri||'Müşteri')}</b><small>${esc(x.tarih.split('-').reverse().join('.'))} · ${esc(x.urunler)}</small></div><div style="text-align:right"><b>${esc(para(Math.round(x.ciro),'TL'))}</b>${x.prim?`<small style="color:var(--yesil,#1b7f3b)">+${esc(para(x.prim,'TL'))} prim</small>`:''}</div></div>`).join(''):'<p class="ipucu" style="margin:0">Bu ay satış yok.</p>';
+  $('#hMotiv').hidden=!HP.devam;$('#hMotiv').innerHTML=`<b>${esc(m.selam)}</b><p>“${esc(m.cumle)}”</p>${m.durum?`<span class="dur">${esc(m.durum)}</span>`:''}`;
+  $('#hKpi').innerHTML=`<div><span>Ciro</span><b>${esc(para(Math.round(b.ciro),'TL'))}</b></div><div><span>Sipariş</span><b>${b.siparis}</b></div><div><span>Kazanılan prim</span><b style="color:var(--yesil,#1b7f3b)">${esc(para(b.prim,'TL'))}</b></div>`;
   $('#hGruplar').innerHTML=b.gruplar.length?b.gruplar.map(g=>{const or=g.oran==null?null:g.oran,gen=Math.min(100,(or||0)/1.5),es=b.esik/1.5;
     const alt=g.hedef?(g.primHak?`<span class="prim">Prim hak edildi · ${esc(para(g.prim,'TL'))}</span>`:g.esikeKalan>0?`Prim eşiğine (%${b.esik}) <b>${g.esikeKalan}</b> adet kaldı · adet başı ${esc(para(g.primOrani,'TL'))}`:''):(g.bagli?(g.primHak?`<span class="prim">Profesyonel paket hedefiyle prim hak edildi · ${esc(para(g.prim,'TL'))}</span>`:`Prim, profesyonel paket hedefinin %${b.esik}'ine bağlı · adet başı ${esc(para(g.primOrani,'TL'))}`):'Bu üründe hedef yok');
     return `<div class="hg"><div class="ust"><b>${esc(g.ad)}</b><span>${g.satis}${g.hedef?' / '+g.hedef:''} adet${or!=null?' · <b>%'+String(or).replace('.',',')+'</b>':''}</span></div>
       ${g.hedef?`<div class="cubuk" role="img" aria-label="${esc(g.ad)} hedefin yüzde ${or}"><i class="${g.primHak?'ok':''}" style="width:${gen}%"></i><em style="left:${es}%" title="Prim eşiği %${b.esik}"></em><em style="left:${100/1.5}%;background:#9aa7b3" title="Hedef %100"></em></div>`:''}<small>${alt}</small></div>`}).join(''):'<div class="kart"><p class="ipucu" style="margin:0">Bu ay için henüz hedef ya da satış yok.</p></div>';
   const mx=Math.max(1,...HP.gecmis.map(x=>x.ciro));
-  $('#hGecmis').innerHTML=`<table class="hTab" style="width:100%;border-collapse:collapse;font-size:14px">${HP.gecmis.map(x=>`<tr><td style="padding:5px 0;width:70px">${AYADI[+x.ay.slice(5,7)-1].slice(0,3)}</td><td style="padding:5px 8px;width:45%"><div style="height:10px;border-radius:5px;background:${x.ay===b.ay?'#005BAA':'#9cc0e4'};width:${Math.round(x.ciro/mx*100)}%"></div></td><td style="padding:5px 0;text-align:right;white-space:nowrap">${esc(para(Math.round(x.ciro),'TL'))}</td><td style="padding:5px 0 5px 10px;text-align:right;white-space:nowrap;color:var(--yesil,#1b7f3b)">${x.prim?'+'+esc(para(x.prim,'TL')):''}</td></tr>`).join('')}</table>`;
+  $('#hGecmis').innerHTML=`<table class="hTab" style="width:100%;border-collapse:collapse;font-size:14px">${HP.gecmis.slice().reverse().map(x=>`<tr data-ay="${x.ay}" style="cursor:pointer${x.ay===b.ay?';font-weight:700':''}"><td style="padding:5px 0;width:70px">${AYADI[+x.ay.slice(5,7)-1].slice(0,3)}</td><td style="padding:5px 8px;width:45%"><div style="height:10px;border-radius:5px;background:${x.ay===b.ay?'#005BAA':'#9cc0e4'};width:${Math.round(x.ciro/mx*100)}%"></div></td><td style="padding:5px 0;text-align:right;white-space:nowrap">${esc(para(Math.round(x.ciro),'TL'))}</td><td style="padding:5px 0 5px 10px;text-align:right;white-space:nowrap;color:var(--yesil,#1b7f3b)">${x.prim?'+'+esc(para(x.prim,'TL')):''}</td></tr>`).join('')}</table>`;
   $('#hNot').textContent='Satış, siparişin onaylandığı güne yazılır. Bir üründe aylık hedefin %'+b.esik+'\'ine ulaşınca o ayki her satış için adet başı prim kazanılır. Çubuktaki siyah çizgi prim eşiğini, gri çizgi hedefi gösterir.'}
 async function karsilama(){if(!MERKEZ||!girisli()||karsilama.calisiyor)return;const anahtar='tk_karsila_'+bugun();if(ls.get(anahtar,false))return;
   karsilama.calisiyor=true;let j;try{j=await hedefCek()}finally{karsilama.calisiyor=false}if(!j||ls.get(anahtar,false))return;ls.set(anahtar,true);const m=j.motivasyon;

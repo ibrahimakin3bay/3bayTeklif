@@ -60,6 +60,9 @@ table.t select{min-height:36px;padding:4px 6px;font-size:14px}
 input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
 .kimlik{background:var(--mavi2);border-radius:8px;padding:12px;margin-top:12px}
 @media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--cizgi)}table.t.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:120px;text-align:start!important;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:110px;margin-inline-start:-120px;color:var(--gri);font-size:12.5px}.stack td:empty{display:none}}
+.demoTik{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#8a5a00;background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:6px 10px;min-height:44px;cursor:pointer}
+.demoTik input{width:18px;height:18px;min-height:0;margin:0}
+.demoBant{background:#fff4e0;color:#7a4a00;border:1px dashed #e0a84a;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;text-align:center}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -72,6 +75,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
     <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
     <button role="tab" data-p="siparis" aria-selected="false">Sipariş & Depo</button>
+    <button role="tab" data-p="hedef" aria-selected="false">Hedef & Prim</button>
     <button role="tab" data-p="rapor" aria-selected="false">Rapor & Yetki</button>
     <button role="tab" data-p="ayarlar" aria-selected="false">Ayarlar</button>
   </nav>
@@ -199,11 +203,36 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
   </div>
 </section>
 
+<section id="p-hedef" class="panel">
+  <div class="kart">
+    <div class="satir" style="justify-content:space-between;align-items:flex-end">
+      <h2 style="margin:0">Hedef ve prim</h2>
+      <div class="satir" style="align-items:flex-end"><label style="width:180px">Ay<input id="hAy" type="month"></label>
+        <label class="demoTik"><input type="checkbox" id="hDemo"> DEMO</label></div>
+    </div>
+    <div id="hBant" class="demoBant" hidden style="margin-top:12px">DEMO verisi gösteriliyor · Haziran 2026'dan bugüne örnek satışlar, hedefler ve primler. Kayıt yapılamaz.</div>
+    <h3 style="font-size:15px;margin:16px 0 8px">Gerçekleşme</h3>
+    <div style="overflow-x:auto"><table class="t" id="hGercek"></table></div>
+    <p class="ipucu">Hücreler: satılan / hedef adet ve yüzdesi. Yeşil: prim eşiği aşıldı. XCAN'ın kendi hedefi yoksa profesyonel paket hedefine bağlıdır.</p>
+  </div>
+  <div class="kart" id="hGirisKart">
+    <h2>Aylık hedefler</h2>
+    <div style="overflow-x:auto"><table class="t" id="hGiris"></table></div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="hKaydet" type="button">Hedefleri kaydet</button><button class="btn" id="hOnceki" type="button">Önceki ayın hedeflerini kopyala</button></div>
+  </div>
+  <div class="kart">
+    <h2>Prim kuralı</h2>
+    <div class="grid" id="hPrim"></div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="hPrimKaydet" type="button">Prim kuralını kaydet</button></div>
+    <p class="ipucu">Satışçı bir üründe aylık hedefinin eşik yüzdesine ulaşırsa, o ayki her satış adedi için yazılan tutar kadar prim hesaplanır. Prim patron raporunda personel maliyetine ek olarak gösterilir.</p>
+  </div>
+</section>
+
 <section id="p-rapor" class="panel">
   <div class="kart">
     <h2>Patron raporu</h2>
     <p style="margin:0 0 10px">Satış, brüt kâr, personel maliyeti ve net katkı aylık ve haftalık olarak raporda özetlenir. Personel maliyetleri raporun içinden girilir.</p>
-    <div class="satir"><a class="btn dolu" id="rLink" href="rapor.html" target="_blank" rel="noopener">Patron raporunu aç</a><span class="ipucu" style="margin:0">Yönetici olarak açmak için kod alanına <b>yonetici</b> yazıp panel şifresini girin.</span></div>
+    <div class="satir"><a class="btn dolu" id="rLink" href="rapor.html" target="_blank" rel="noopener">Patron raporunu aç</a><a class="btn" href="rapor.html?demo=1" target="_blank" rel="noopener">DEMO ile aç</a><span class="ipucu" style="margin:0">Yönetici olarak açmak için kod alanına <b>yonetici</b> yazıp panel şifresini girin.</span></div>
   </div>
   <div class="kart">
     <h2>Yönetim kullanıcıları</h2>
@@ -281,9 +310,32 @@ $('#girisBtn').onclick=async()=>{sifre=$('#sifre').value.trim();if(!sifre)return
 $('#sifre').onkeydown=e=>{if(e.key==='Enter')$('#girisBtn').click()};
 $('#yenile').onclick=()=>yukle(false);
 
-function sekme(p){$$('#sek button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('acik',x.id==='p-'+p));ciz()}
+function sekme(p){$$('#sek button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('acik',x.id==='p-'+p));ciz();if(p==='hedef')hYukle()}
 $$('#sek button').forEach(b=>b.onclick=()=>sekme(b.dataset.p));
 function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz();sipCiz();rCiz()}
+/* ---------- hedef & prim ---------- */
+let HV=null;
+(()=>{const d=new Date();$('#hAy').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
+$('#hDemo').checked=sessionStorage.getItem('yk_demo')==='1';
+$('#hDemo').onchange=()=>{sessionStorage.setItem('yk_demo',$('#hDemo').checked?'1':'0');hYukle()};
+$('#hAy').onchange=()=>hYukle();
+async function hYukle(){const demo=$('#hDemo').checked;$('#hBant').hidden=!demo;$('#hGercek').innerHTML='<tbody><tr><td class="not">Yükleniyor…</td></tr></tbody>';
+  try{HV=await api('y_hedef_oku',{ay:$('#hAy').value,demo});hCiz()}catch(e){HV=null;$('#hGercek').innerHTML='<tbody><tr><td class="not">'+esc(e.message)+'</td></tr></tbody>'}}
+function hCiz(){if(!HV)return;const G=HV.gruplar,demo=HV.demo,es=HV.prim.esik;
+  const hucre=(x,g)=>{const p=x.perf.gruplar.find(y=>y.k===g.k);if(!p)return '<td class="not">—</td>';const ok=p.primHak;
+    return `<td style="white-space:nowrap;${ok?'background:#e5f5eb;color:#1b7f3b;font-weight:600':p.hedef?'background:#fff4e0':''}">${p.satis}${p.hedef?' / '+p.hedef+' <small>(%'+String(p.oran).replace('.',',')+')</small>':''}</td>`};
+  $('#hGercek').innerHTML=`<thead><tr><th>Satışçı</th>${G.map(g=>`<th>${esc(g.ad)}</th>`).join('')}<th>Ciro</th><th>Prim</th></tr></thead><tbody>${HV.satiscilar.map(x=>`<tr><td><b>${esc(x.ad)}</b></td>${G.map(g=>hucre(x,g)).join('')}<td style="white-space:nowrap">${esc(para(Math.round(x.perf.ciro),'TL'))}</td><td style="white-space:nowrap;color:#1b7f3b;font-weight:600">${x.perf.prim?esc(para(x.perf.prim,'TL')):'—'}</td></tr>`).join('')||`<tr><td class="not" colspan="${G.length+3}">Bu ay için veri yok.</td></tr>`}</tbody>
+    <tfoot><tr><td><b>Toplam</b></td>${G.map(g=>{let s=0,h=0;HV.satiscilar.forEach(x=>{const p=x.perf.gruplar.find(y=>y.k===g.k);if(p){s+=p.satis;h+=p.hedef}});return `<td><b>${s}${h?' / '+h:''}</b></td>`}).join('')}<td><b>${esc(para(Math.round(HV.satiscilar.reduce((a,x)=>a+x.perf.ciro,0)),'TL'))}</b></td><td><b>${esc(para(HV.satiscilar.reduce((a,x)=>a+x.perf.prim,0),'TL'))}</b></td></tr></tfoot>`;
+  $('#hGiris').innerHTML=`<thead><tr><th>Satışçı</th>${G.map(g=>`<th>${esc(g.ad)}</th>`).join('')}</tr></thead><tbody>${HV.satiscilar.map(x=>`<tr data-kod="${esc(x.kod)}"><td>${esc(x.ad)}</td>${G.map(g=>`<td><input data-g="${g.k}" inputmode="numeric" style="width:80px;min-height:38px" value="${x.hedef[g.k]||''}" ${demo?'disabled':''} aria-label="${esc(x.ad)} ${esc(g.ad)} hedefi"></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#hKaydet').disabled=demo;$('#hOnceki').disabled=demo;
+  $('#hPrim').innerHTML=`<label>Eşik (%)<input id="hEsik" inputmode="numeric" value="${es}" ${demo?'disabled':''}></label>`+G.filter(g=>g.prim).map(g=>`<label>${esc(g.ad)} (TL/adet)<input data-po="${g.k}" inputmode="numeric" value="${HV.prim.oran[g.k]}" ${demo?'disabled':''}></label>`).join('');
+  $('#hPrimKaydet').disabled=demo}
+$('#hKaydet').onclick=async()=>{const satirlar=$$('#hGiris tbody tr').map(tr=>({kod:tr.dataset.kod,hedef:Object.fromEntries([...tr.querySelectorAll('input')].map(i=>[i.dataset.g,i.value]))}));
+  $('#hKaydet').disabled=true;try{await api('y_hedef_kaydet',{ay:$('#hAy').value,satirlar});bildir('Hedefler kaydedildi.');hYukle()}catch(e){bildir(e.message,6000);$('#hKaydet').disabled=false}};
+$('#hOnceki').onclick=async()=>{const[y,m]=$('#hAy').value.split('-').map(Number),d=new Date(y,m-2,1),ay=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  try{const o=await api('y_hedef_oku',{ay});let n=0;$$('#hGiris tbody tr').forEach(tr=>{const x=o.satiscilar.find(s=>s.kod===tr.dataset.kod);if(!x)return;tr.querySelectorAll('input').forEach(i=>{if(x.hedef[i.dataset.g]){i.value=x.hedef[i.dataset.g];n++}})});bildir(n?'Önceki ayın hedefleri kopyalandı; kaydetmeyi unutmayın.':'Önceki ayda hedef yok.',5000)}catch(e){bildir(e.message,6000)}};
+$('#hPrimKaydet').onclick=async()=>{const oran={};$$('#hPrim [data-po]').forEach(i=>oran[i.dataset.po]=i.value);
+  try{await api('y_prim_kaydet',{esik:$('#hEsik').value,oran});bildir('Prim kuralı kaydedildi.');hYukle()}catch(e){bildir(e.message,6000)}};
 /* ---------- rapor kullanıcıları ---------- */
 let RV=null,rDuz='';
 async function rYukle(){try{RV=await api('y_rapor_kullanicilar')}catch(e){RV=null}rCiz()}

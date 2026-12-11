@@ -49,12 +49,16 @@ tfoot td{font-weight:700;border-top:2px solid var(--cizgi)}
 .uyari{background:#fff4e0;color:#7a4a00;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 #bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw;display:none}
 svg text{font-family:inherit}
+.demoTik{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#8a5a00;background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:4px 10px;min-height:36px;cursor:pointer}
+.demoTik input{width:18px;height:18px;min-height:0;margin:0}
+.demoBant{background:#fff4e0;color:#7a4a00;border:1px dashed #e0a84a;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;margin-bottom:12px;text-align:center}
 </style>
 </head>
 <body>
 <header>
   <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span>
     <h1>Patron Raporu <small id="kim"></small></h1>
+    <label class="demoTik" id="demoEt" hidden><input type="checkbox" id="demo"> DEMO</label>
     <button class="btn" id="cikis" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Çıkış</button></div>
   <nav id="sek" role="tablist" hidden>
     <button role="tab" data-s="ozet" aria-selected="true">Özet</button>
@@ -76,11 +80,12 @@ svg text{font-family:inherit}
       <label style="flex:0 1 240px">Dönem<select id="donem"></select></label>
       <span class="ipucu" id="olusturma" style="margin:0 0 10px"></span>
     </div>
+    <div id="demoBant" class="demoBant" hidden>DEMO verisi gösteriliyor · Haziran 2026'dan bugüne örnek satış, maliyet, hedef ve primler. Gerçek kayıtlar etkilenmez.</div>
     <div id="uyari"></div>
     <div class="kpi" id="kpi"></div>
     <div class="kart"><h2 id="trendBaslik">Son 12 dönem</h2><div id="trend"></div></div>
     <div class="kart" id="detayKart"><h2>Satışçı bazında</h2><div class="tablo" id="detay"></div>
-      <p class="ipucu">Satış, siparişin satış müdürünce onaylandığı tarihe yazılır; reddedilen ve iptal edilen siparişler sayılmaz. Tutarlar KDV hariçtir; USD satışlar sipariş günündeki TCMB kuruyla TL'ye çevrilir. Haftalık raporda personel maliyeti, aylık tutarın o haftaya düşen günlerine bölünür.</p></div>
+      <p class="ipucu">Satış, siparişin satış müdürünce onaylandığı tarihe yazılır; reddedilen ve iptal edilen siparişler sayılmaz. Tutarlar KDV hariçtir; USD satışlar sipariş günündeki TCMB kuruyla TL'ye çevrilir. Haftalık raporda personel maliyeti, aylık tutarın o haftaya düşen günlerine bölünür. Net katkı = brüt kâr − personel maliyeti − satış primi.</p></div>
   </section>
 
   <section id="maliyetP" hidden>
@@ -107,8 +112,11 @@ const donemAdi=(d,uzun)=>T==='ay'?(uzun?AYU:AY)[+d.anahtar.slice(5,7)-1]+' '+d.a
 function bildir(m,sure=3500){const b=$('#bildirim');b.textContent=m;b.style.display='block';clearTimeout(bildir.t);bildir.t=setTimeout(()=>b.style.display='none',sure)}
 let K=null;try{K=JSON.parse(sessionStorage.getItem('rapor_kim')||'null')}catch(e){}
 let T='ay',R=null,sec=-1;
+const DEMO=()=>$('#demo').checked;
+$('#demo').checked=new URLSearchParams(location.search).get('demo')==='1'||sessionStorage.getItem('rapor_demo')==='1';
+$('#demo').onchange=()=>{sessionStorage.setItem('rapor_demo',DEMO()?'1':'0');sec=-1;yukle();if(!$('#maliyetP').hidden)maliyetYukle()};
 async function api(islem,veri={},ms=90000){const c=new AbortController(),z=setTimeout(()=>c.abort(),ms);
-  const kimlik=K&&K.sifre?{sifre:K.sifre}:{kod:K&&K.kod,pin:K&&K.pin};
+  const kimlik=Object.assign(K&&K.sifre?{sifre:K.sifre}:{kod:K&&K.kod,pin:K&&K.pin},$('#demo').checked&&islem!=='rapor_giris'?{demo:true}:{});
   try{const r=await fetch(MERKEZ,{method:'POST',body:JSON.stringify({islem,...kimlik,...veri}),signal:c.signal});const j=await r.json();if(!j.ok)throw new Error(j.hata||'Sunucu hatası');return j}
   catch(e){throw new Error(e.name==='AbortError'?'Sunucu yanıt vermedi':e.message)}finally{clearTimeout(z)}}
 
@@ -122,10 +130,10 @@ $('#sek').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;$$('#sek
 $$('.seg [data-tur]').forEach(b=>b.onclick=()=>{T=b.dataset.tur;$$('.seg [data-tur]').forEach(x=>x.setAttribute('aria-pressed',x===b));sec=-1;yukle()});
 $('#donem').onchange=()=>{sec=+$('#donem').value;ciz()};
 
-function ac(){$('#girisP').hidden=true;$('#sek').hidden=false;$('#cikis').hidden=false;$('#ozetP').hidden=false;
+function ac(){$('#girisP').hidden=true;$('#sek').hidden=false;$('#cikis').hidden=false;$('#demoEt').hidden=false;$('#ozetP').hidden=false;
   $('#kim').textContent='· '+K.ad+' ('+K.rol+')';$('#sek [data-s=maliyet]').hidden=!K.yetki.maliyet;
   const d=new Date();$('#mAy').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');yukle()}
-async function yukle(){$('#kpi').innerHTML='<div><span>Yükleniyor…</span><b>—</b></div>';
+async function yukle(){$('#demoBant').hidden=!DEMO();$('#kpi').innerHTML='<div><span>Yükleniyor…</span><b>—</b></div>';
   try{R=await api('rapor_ozet',{tur:T,adet:12});if(sec<0)sec=R.donemler.length-1;
     $('#donem').innerHTML=R.donemler.map((d,i)=>`<option value="${i}"${i===sec?' selected':''}>${esc(donemAdi(d,true))}</option>`).join('');
     $('#olusturma').textContent='Güncelleme: '+R.olusturma.slice(8,10)+'.'+R.olusturma.slice(5,7)+' '+R.olusturma.slice(11);ciz()}
@@ -135,13 +143,13 @@ function ciz(){const y=R.yetki,d=R.donemler[sec],t=d.toplam,once=R.donemler[sec-
   const k=[];
   if(y.satis)k.push(`<div><span>Ciro (KDV hariç)</span><b>${tl(t.ciro)}</b>${fark('ciro','ciro')}</div>`,`<div><span>Sipariş</span><b>${t.siparis}</b><small>${d.satiscilar.length?d.satiscilar.filter(x=>x.siparis).length+' satışçı':''}</small></div>`);
   if(y.karlilik)k.push(`<div><span>Brüt kâr</span><b>${tl(t.brut)}</b><small>marj %${String(t.marj).replace('.',',')}</small></div>`);
-  if(y.maliyet)k.push(`<div><span>Personel maliyeti</span><b>${tl(t.personel)}</b></div>`);
+  if(y.maliyet)k.push(`<div><span>Personel maliyeti</span><b>${tl(t.personel)}</b></div>`,`<div><span>Satış primi</span><b>${tl(t.prim||0)}</b><small>hedefin %80'i aşılan ürünlerde</small></div>`);
   if(y.net)k.push(`<div><span>Net katkı</span><b class="${t.net<0?'neg':''}">${tl(t.net)}</b>${fark('net','net')}</div>`);
   $('#kpi').innerHTML=k.join('');
   $('#uyari').innerHTML=y.karlilik&&t.maliyetsiz?`<div class="uyari">${t.maliyetsiz} sipariş kaleminde ürün maliyeti girilmemiş; bu dönemin brüt kârı olduğundan yüksek görünebilir. Maliyetler, fiyat listesindeki Maliyet sütunundan gelir.</div>`:'';
   $('#trendBaslik').textContent=(T==='ay'?'Son 12 ay':'Son 12 hafta')+(y.net?' · ciro ve net katkı':' · ciro')+(d.devam?' (son dönem sürüyor)':'');trend();
   $('#detayKart').hidden=!d.satiscilar.length;
-  if(d.satiscilar.length){const s=[['ad','Satışçı'],y.satis&&['siparis','Sipariş'],y.satis&&['ciro','Ciro'],y.karlilik&&['maliyet','Ürün maliyeti'],y.karlilik&&['brut','Brüt kâr'],y.karlilik&&['marj','Marj'],y.maliyet&&['personel','Personel maliyeti'],y.net&&['net','Net katkı']].filter(Boolean);
+  if(d.satiscilar.length){const s=[['ad','Satışçı'],y.satis&&['siparis','Sipariş'],y.satis&&['ciro','Ciro'],y.karlilik&&['maliyet','Ürün maliyeti'],y.karlilik&&['brut','Brüt kâr'],y.karlilik&&['marj','Marj'],y.maliyet&&['personel','Personel maliyeti'],y.maliyet&&['prim','Satış primi'],y.net&&['net','Net katkı']].filter(Boolean);
     const h=(a,v)=>a==='ad'?esc(v):a==='siparis'?v:a==='marj'?(v||v===0&&0)?'%'+String(v).replace('.',','):'—':`<span class="${a==='net'&&v<0?'neg':''}">${tl(v)}</span>`;
     $('#detay').innerHTML=`<table><thead><tr>${s.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${d.satiscilar.map(x=>`<tr>${s.map(c=>`<td>${h(c[0],x[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr>${s.map(c=>`<td>${c[0]==='ad'?'Toplam':h(c[0],t[c[0]])}</td>`).join('')}</tr></tfoot></table>`}}

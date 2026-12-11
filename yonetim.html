@@ -72,6 +72,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
     <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
     <button role="tab" data-p="siparis" aria-selected="false">Sipariş & Depo</button>
+    <button role="tab" data-p="rapor" aria-selected="false">Rapor & Yetki</button>
     <button role="tab" data-p="ayarlar" aria-selected="false">Ayarlar</button>
   </nav>
 </header>
@@ -198,6 +199,28 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
   </div>
 </section>
 
+<section id="p-rapor" class="panel">
+  <div class="kart">
+    <h2>Patron raporu</h2>
+    <p style="margin:0 0 10px">Satış, brüt kâr, personel maliyeti ve net katkı aylık ve haftalık olarak raporda özetlenir. Personel maliyetleri raporun içinden girilir.</p>
+    <div class="satir"><a class="btn dolu" id="rLink" href="rapor.html" target="_blank" rel="noopener">Patron raporunu aç</a><span class="ipucu" style="margin:0">Yönetici olarak açmak için kod alanına <b>yonetici</b> yazıp panel şifresini girin.</span></div>
+  </div>
+  <div class="kart">
+    <h2>Yönetim kullanıcıları</h2>
+    <p class="ipucu" style="margin:0 0 10px">Bu grup satışçılardan ve operasyon personelinden ayrıdır; kodları 8001'den başlar ve yalnızca patron raporuna girer. Yetkisi olmayan bilgi sunucudan hiç gönderilmez.</p>
+    <div class="grid">
+      <label>Ad Soyad<input id="rAd"></label>
+      <label>Rol<select id="rRol"></select></label>
+      <label>E-posta (günlük rapor)<input id="rEp" type="email"></label>
+      <label>PIN (6–8 hane)<input id="rPin" inputmode="numeric" maxlength="8"></label>
+    </div>
+    <fieldset style="border:1px solid var(--cizgi);border-radius:8px;margin:12px 0 0;padding:10px 12px"><legend style="font-size:13px;color:var(--gri);font-weight:600">Görebileceği bilgiler</legend><div class="satir" id="rYetki"></div></fieldset>
+    <div class="satir" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" id="rGunluk" style="width:auto;min-height:0"> Her sabah özet e-postası gönder</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" id="rAktif" style="width:auto;min-height:0" checked> Aktif</label></div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="rKaydet" type="button">Kaydet</button><button class="btn" id="rVazgec" type="button" hidden>Vazgeç</button></div>
+    <table class="t stack" id="rTablo" style="margin-top:12px"></table>
+  </div>
+</section>
+
 <!-- AYARLAR -->
 <section id="p-ayarlar" class="panel">
   <div class="kart">
@@ -249,7 +272,7 @@ async function api(islem,veri={}){const c=new AbortController(),z=setTimeout(()=
 /* ---------- giriş ve veri ---------- */
 async function yukle(sessiz){
   if(!MERKEZ){bildir('config.js içinde MERKEZ_URL tanımlı değil.',8000);return false}
-  try{V=await api('y_veri');try{SV=await api('y_siparis_veri')}catch(e){SV=null}try{sessionStorage.setItem('yk_sifre',sifre)}catch(e){}
+  try{V=await api('y_veri');try{SV=await api('y_siparis_veri')}catch(e){SV=null}try{RV=await api('y_rapor_kullanicilar')}catch(e){RV=null}try{sessionStorage.setItem('yk_sifre',sifre)}catch(e){}
     $('#sek').hidden=false;$('#yenile').hidden=false;$('#p-giris').classList.remove('acik');
     if(!$$('.panel.acik').length)sekme('ozet');else ciz();if(!sessiz)bildir('Veriler güncellendi.');return true}
   catch(e){bildir(e.message,5000);if(/şifre/i.test(e.message)){sifre='';try{sessionStorage.removeItem('yk_sifre')}catch(_){}
@@ -260,7 +283,25 @@ $('#yenile').onclick=()=>yukle(false);
 
 function sekme(p){$$('#sek button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('acik',x.id==='p-'+p));ciz()}
 $$('#sek button').forEach(b=>b.onclick=()=>sekme(b.dataset.p));
-function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz();sipCiz()}
+function ciz(){ozetCiz();filtreDoldur();takipCiz();teklifCiz();satisciCiz();ayarCiz();sipCiz();rCiz()}
+/* ---------- rapor kullanıcıları ---------- */
+let RV=null,rDuz='';
+async function rYukle(){try{RV=await api('y_rapor_kullanicilar')}catch(e){RV=null}rCiz()}
+function rVarsayilan(){if(!RV)return;const v=RV.roller[$('#rRol').value]||[];Object.keys(RV.alanlar).forEach((a,i)=>{$('#rY-'+a).checked=v[i]==='E'})}
+function rCiz(){if(!RV){$('#rTablo').innerHTML='<tbody><tr><td class="not">Rapor modülü sunucuda kurulu değil (Rapor.gs).</td></tr></tbody>';return}
+  if(!$('#rRol').options.length){$('#rRol').innerHTML=Object.keys(RV.roller).map(r=>`<option>${esc(r)}</option>`).join('');
+    $('#rYetki').innerHTML=Object.entries(RV.alanlar).map(([a,ad])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" id="rY-${a}" style="width:auto;min-height:0"> ${esc(ad)}</label>`).join('');rVarsayilan()}
+  const yz=k=>Object.entries(RV.alanlar).filter(([a])=>k.yetki[a]).map(([,ad])=>ad).join(', ')||'—';
+  $('#rTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>Yetkiler</th><th>Günlük e-posta</th><th>Durum</th><th></th></tr></thead><tbody>${RV.kullanicilar.map(k=>`<tr><td><b>${esc(k.kod)}</b></td><td>${esc(k.ad)}</td><td>${esc(k.rol)}</td><td>${esc(yz(k))}</td><td>${k.gunluk?esc(k.eposta||'adres yok'):'—'}</td><td>${k.aktif?'Aktif':'Pasif'}</td><td><button class="btn kucuk" data-rduz="${esc(k.kod)}" type="button">Düzenle</button></td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz yönetim kullanıcısı yok.</td></tr>'}</tbody>`}
+$('#rRol').onchange=rVarsayilan;
+$('#rTablo').onclick=e=>{const b=e.target.closest('[data-rduz]');if(!b)return;const k=RV.kullanicilar.find(x=>x.kod===b.dataset.rduz);rDuz=k.kod;
+  $('#rAd').value=k.ad;$('#rRol').value=k.rol;$('#rEp').value=k.eposta;$('#rPin').value=k.pin;$('#rGunluk').checked=k.gunluk;$('#rAktif').checked=k.aktif;
+  Object.keys(RV.alanlar).forEach(a=>{$('#rY-'+a).checked=!!k.yetki[a]});$('#rVazgec').hidden=false;$('#rAd').focus()};
+$('#rVazgec').onclick=()=>{rDuz='';['#rAd','#rEp','#rPin'].forEach(s=>$(s).value='');$('#rGunluk').checked=false;$('#rAktif').checked=true;rVarsayilan();$('#rVazgec').hidden=true};
+$('#rKaydet').onclick=async()=>{const yetki={};Object.keys(RV.alanlar).forEach(a=>{yetki[a]=$('#rY-'+a).checked});
+  const v={kod:rDuz,ad:$('#rAd').value.trim(),rol:$('#rRol').value,eposta:$('#rEp').value.trim(),pin:$('#rPin').value.trim(),yetki,gunluk:$('#rGunluk').checked,aktif:$('#rAktif').checked};
+  if(!v.ad)return bildir('Ad soyad girin.');if(!/^\d{6,8}$/.test(v.pin))return bildir('PIN 6–8 haneli olmalı.');if(v.gunluk&&!v.eposta)return bildir('Günlük e-posta için adres girin.');
+  $('#rKaydet').disabled=true;try{const j=await api('y_rapor_kullanici',{kullanici:v});bildir('Kaydedildi · kod '+j.kod,5000);$('#rVazgec').click();await rYukle()}catch(e){bildir(e.message,6000)}finally{$('#rKaydet').disabled=false}};
 
 /* ---------- dönem ---------- */
 function donemde(iso,d){if(d==='tumu')return true;if(!iso)return false;const b=bugun();

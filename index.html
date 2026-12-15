@@ -12,6 +12,8 @@
 :root{--mavi:#005BAA;--mavi2:#e8f1fa;--ink:#16202a;--gri:#5d6b78;--cizgi:#d6dee6;--bg:#f3f6f9;--kirmizi:#c62828;--yesil:#1b7f3b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.kalem .kdvT{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink,#16202a);font-weight:500;margin:0}
+.kalem .kdvT input{width:20px;height:20px;min-height:0;margin:0;flex:0 0 auto}
 .demoTik{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#8a5a00;background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:6px 10px;min-height:40px;cursor:pointer}
 .demoTik input{width:18px;height:18px;min-height:0;margin:0}
 .demoBant{background:#fff4e0;color:#7a4a00;border:1px dashed #e0a84a;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;margin-bottom:12px;text-align:center}
@@ -474,6 +476,7 @@ function degisti(){formdanOku();if(!T.refKilit)$('#f-ref').placeholder=yeniRef(T
 
 function urunListeCiz(){$('#urunListe').innerHTML=urunler.map(u=>`<option value="${esc(u.ad)}">${esc([u.kod,u.kat,u.pb].filter(Boolean).join(' · '))}</option>`).join('');
   const k=ls.get('tk_urun_zaman',null);const metin=MERKEZ?(k?'Ürün listesi Google Sheets\'ten, son güncelleme: '+k:'Ürün listesi henüz merkezden alınmadı.'):'Ürün listesi uygulamaya gömülü (merkez bağlantısı tanımlı değil). Listede olmayan ürünü adını yazarak ekleyebilirsiniz.';$('#urunKaynak').textContent=metin;$('#urunKaynak2').textContent=metin}
+const netF=k=>k.kdvDahil?Math.round(sayi(k.fiyat)/(1+KDV/100)*100)/100:sayi(k.fiyat);
 function kalemCiz(){
   $('#kalemler').innerHTML=T.kalemler.map((k,i)=>`<div class="kalem" data-i="${i}">
     <label class="ad">Ürün ${i+1}<input data-k="ad" list="urunListe" value="${esc(k.ad)}" placeholder="Ürün seçin veya yazın"></label>
@@ -481,20 +484,23 @@ function kalemCiz(){
     <label>Birim fiyat<input data-k="fiyat" inputmode="decimal" placeholder="0" value="${esc(sayi(k.fiyat)?k.fiyat:'')}"></label>
     <label>Döviz<select data-k="pb"><option${k.pb==='TL'?' selected':''}>TL</option><option${k.pb==='USD'?' selected':''}>USD</option></select></label>
     <button class="btn sil" type="button" data-sil="${i}" aria-label="Ürünü sil">✕</button>
-    <div class="tut">Satır toplamı: ${esc(para(sayi(k.fiyat)*sayi(k.adet),k.pb))}</div></div>`).join('');
+    <label class="kdvT"><input type="checkbox" data-k="kdvDahil"${k.kdvDahil?' checked':''}> Girdiğim fiyata KDV dahil</label>
+    <div class="tut">${kalemTut(k)}</div></div>`).join('');
   toplamCiz();
 }
-function toplamlar(t){const r={};t.kalemler.forEach(k=>{if(!k.ad)return;r[k.pb]=(r[k.pb]||0)+sayi(k.fiyat)*sayi(k.adet)});return r}
+function kalemTut(k){const n=netF(k);return (k.kdvDahil&&sayi(k.fiyat)?'KDV hariç birim: '+esc(para(n,k.pb))+' · ':'')+'Satır toplamı (KDV hariç): '+esc(para(n*sayi(k.adet),k.pb))}
+function brutlar(t){const r={};t.kalemler.forEach(k=>{if(!k.ad)return;const b=k.kdvDahil?sayi(k.fiyat):Math.round(sayi(k.fiyat)*(1+KDV/100)*100)/100;r[k.pb]=Math.round(((r[k.pb]||0)+b*sayi(k.adet))*100)/100});return r}
+function toplamlar(t){const r={};t.kalemler.forEach(k=>{if(!k.ad)return;r[k.pb]=(r[k.pb]||0)+netF(k)*sayi(k.adet)});return r}
 const KUR=()=>{const k=ls.get('tk_kur',null);return k&&k.kur>0?k:null};
 const trT=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
 function kurSatir(usd){const k=KUR();return usd&&k?`<div class="kurBilgi">≈ ${esc(para(usd*k.kur,'TL'))} KDV hariç · TCMB döviz satış ${esc(String(k.kur).replace('.',','))} TL (${esc(trT(k.tarih))})</div>`:''}
 async function kurTazele(){if(!MERKEZ||!girisli())return;try{const k=await api('kur',{},20000);if(k&&k.kur>0){ls.set('tk_kur',k);toplamCiz();if(typeof sipToplamCiz==='function')sipToplamCiz()}}catch(e){}}
-function toplamCiz(){const r=toplamlar(T);$('#toplamlar').innerHTML=Object.keys(r).length?Object.entries(r).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV dahil: ${esc(para(v*(1+KDV/100),pb))}</div>`).join('')+kurSatir(r.USD):''}
+function toplamCiz(){const r=toplamlar(T),rb=brutlar(T);$('#toplamlar').innerHTML=Object.keys(r).length?Object.entries(r).map(([pb,v])=>`<div>Toplam (KDV hariç): <b>${esc(para(v,pb))}</b> · KDV dahil: ${esc(para(rb[pb],pb))}</div>`).join('')+kurSatir(r.USD):''}
 
 $('#kalemler').addEventListener('input',e=>{const el=e.target,row=el.closest('.kalem');if(!row)return;const k=T.kalemler[+row.dataset.i],a=el.dataset.k;
-  k[a]=el.value;
+  if(a==='kdvDahil')k.kdvDahil=el.checked;else k[a]=el.value;
   if(a==='ad'){const u=urunler.find(u=>u.ad===el.value);k.aciklama=u?u.aciklama||'':'';k.kod=u?u.kod||'':'';if(u&&u.pb){k.pb=u.pb;row.querySelector('[data-k=pb]').value=k.pb}if(u&&!sayi(k.fiyat))row.querySelector('[data-k=fiyat]').focus()}
-  row.querySelector('.tut').textContent='Satır toplamı: '+para(sayi(k.fiyat)*sayi(k.adet),k.pb);degisti()});
+  row.querySelector('.tut').innerHTML=kalemTut(k);degisti()});
 $('#kalemler').addEventListener('change',e=>{if(e.target.dataset.k==='pb'){const row=e.target.closest('.kalem');T.kalemler[+row.dataset.i].pb=e.target.value;degisti();kalemCiz()}});
 $('#kalemler').addEventListener('click',e=>{const i=e.target.dataset.sil;if(i==null)return;T.kalemler.splice(+i,1);if(!T.kalemler.length)T.kalemler.push({ad:'',aciklama:'',adet:1,fiyat:'',pb:'TL'});kalemCiz();degisti()});
 $('#kalemEkle').onclick=()=>{T.kalemler.push({ad:'',aciklama:'',adet:1,fiyat:'',pb:'TL'});kalemCiz();degisti();const s=$$('.kalem input[data-k=ad]');s[s.length-1].focus()};
@@ -530,13 +536,15 @@ function belge(t,bol){
     <p><b>Ulusal ve Uluslararası Başarıları:</b> Projeleri ve başarı hikâyesi ile 10 yılda ulusal ve uluslararası kuruluşlar tarafından verilen 70'in üzerinde başarı ödülü.</p>
     <div class="oduller">${IMG.odul.map(s=>`<img src="${s}" alt="">`).join('')}</div>
     <div class="dipnot">* ABI Research, Commercial Telematics Competitive Assessment - Q3 2014 raporuna göre.</div>${ayak(n,top)}</div>`);
-  const tablo=`<h3>FİYAT TEKLİFİ <span style="font-size:14px;color:var(--mavi)">(HAT ${hatD?'DAHİL':'HARİÇ'})</span></h3><table class="fiyat"><thead><tr><th style="width:52px">Sıra No</th><th>Ürün</th><th style="width:110px">Birim Fiyat</th><th style="width:52px">Adet</th><th style="width:120px">Toplam Fiyat</th></tr></thead><tbody>
-    ${dolu.length?dolu.map((k,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(k.ad)}</b>${k.kod||k.aciklama?`<span class="acik">${esc([k.kod,k.aciklama].filter(Boolean).join(' · '))}</span>`:''}</td><td class="n">${esc(para(sayi(k.fiyat),k.pb))}</td><td class="c">${esc(sayi(k.adet))}</td><td class="n"><b>${esc(para(sayi(k.fiyat)*sayi(k.adet),k.pb))}</b></td></tr>`).join(''):'<tr><td colspan="5" class="c">Ürün eklenmedi</td></tr>'}
+  const kdvD=dolu.filter(k=>k.kdvDahil).length,kdvHep=dolu.length&&kdvD===dolu.length,kdvKarma=kdvD&&!kdvHep;
+  const bf=k=>k.kdvDahil?sayi(k.fiyat):netF(k),rb=brutlar(t);
+  const tablo=`<h3>FİYAT TEKLİFİ <span style="font-size:14px;color:var(--mavi)">(HAT ${hatD?'DAHİL':'HARİÇ'})</span></h3><table class="fiyat"><thead><tr><th style="width:52px">Sıra No</th><th>Ürün</th><th style="width:110px">Birim Fiyat${kdvKarma?'':kdvHep?' (KDV dahil)':' (KDV hariç)'}</th><th style="width:52px">Adet</th><th style="width:120px">Toplam Fiyat${kdvKarma?'':kdvHep?' (KDV dahil)':' (KDV hariç)'}</th></tr></thead><tbody>
+    ${dolu.length?dolu.map((k,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(k.ad)}</b>${k.kod||k.aciklama?`<span class="acik">${esc([k.kod,k.aciklama].filter(Boolean).join(' · '))}</span>`:''}</td><td class="n">${esc(para(bf(k),k.pb))}${kdvKarma?`<span class="acik">KDV ${k.kdvDahil?'dahil':'hariç'}</span>`:''}</td><td class="c">${esc(sayi(k.adet))}</td><td class="n"><b>${esc(para(bf(k)*sayi(k.adet),k.pb))}</b></td></tr>`).join(''):'<tr><td colspan="5" class="c">Ürün eklenmedi</td></tr>'}
     </tbody></table>
-    <table class="top">${Object.entries(r).map(([pb,v])=>`<tr><td>Toplam (KDV hariç)</td><td>${esc(para(v,pb))}</td></tr><tr><td>KDV (%${KDV})</td><td>${esc(para(v*KDV/100,pb))}</td></tr><tr class="g"><td>Genel Toplam (KDV dahil)</td><td>${esc(para(v*(1+KDV/100),pb))}</td></tr>`).join('')}</table>${usdVar&&KUR()?`<p class="kurNot">Bilgi: ${esc(trT(KUR().tarih))} tarihli TCMB döviz satış kuru 1 USD = ${esc(String(KUR().kur).replace('.',','))} TL'dir. Faturada fatura günündeki kur uygulanır.</p>`:''}`;
+    <table class="top">${Object.entries(r).map(([pb,v])=>`<tr><td>Toplam (KDV hariç)</td><td>${esc(para(v,pb))}</td></tr><tr><td>KDV (%${KDV})</td><td>${esc(para(rb[pb]-v,pb))}</td></tr><tr class="g"><td>Genel Toplam (KDV dahil)</td><td>${esc(para(rb[pb],pb))}</td></tr>`).join('')}</table>${usdVar&&KUR()?`<p class="kurNot">Bilgi: ${esc(trT(KUR().tarih))} tarihli TCMB döviz satış kuru 1 USD = ${esc(String(KUR().kur).replace('.',','))} TL'dir. Faturada fatura günündeki kur uygulanır.</p>`:''}`;
   const ab=sayi(abonelik[hatD?'dahil':'haric']),ekler=String(t.ek||'').split('\n').map(s=>s.trim()).filter(Boolean);
   const detay=`<h4 style="font-size:15px;margin-top:16px">Detaylar</h4><table class="det">
-    <tr><td>K.D.V.</td><td>: %${KDV} KDV birim ve toplam fiyatlara dahil değildir.</td></tr>
+    <tr><td>K.D.V.</td><td>: ${kdvHep?`Tabloda yer alan birim ve toplam fiyatlara %${KDV} KDV dahildir.`:kdvKarma?`“KDV dahil” yazan satırlarda fiyatlara %${KDV} KDV dahildir; “KDV hariç” yazan satırlarda KDV dahil değildir. Alttaki toplamlar KDV hariç tutar, KDV ve genel toplam olarak ayrıca gösterilmiştir.`:`%${KDV} KDV birim ve toplam fiyatlara dahil değildir.`}</td></tr>
     <tr><td>Geçerlilik Süresi</td><td>: Teklifimiz ${esc(trTarih(t.gecerlilik))} tarihine kadar geçerlidir.</td></tr>
     <tr><td>Ödeme Şekli</td><td>: ${usdVar?'USD fiyat verilen ürünlerde fatura günündeki TCMB döviz satış kuru geçerlidir. ':''}Ödeme ${esc(t.odeme)} olarak yapılacaktır.</td></tr>
     <tr><td>Teslimat Süresi</td><td>: ${esc(t.teslimat)}</td></tr>
@@ -913,7 +921,7 @@ function tekliftenSiparis(t){
   SIP=sipBos();SIP.teklifRef=t.ref||'';SIP.cari.unvan=t.unvan||'';SIP.cari.tel=t.tel||'';SIP.cari.eposta=t.eposta||'';SIP.yeniCari=false;
   const c=sipCariler.find(x=>trUst(x.unvan)===trUst(t.unvan));if(c)SIP.cari=Object.assign(SIP.cari,{kod:c.kod,vergiDairesi:c.vergiDairesi,vergiNo:c.vergiNo,adres:c.adres});else SIP.yeniCari=true;
   SIP.odemeSorumlusu={ad:t.yetkili||'',tel:t.tel||'',eposta:t.eposta||''};SIP.hat=t.hat==='haric'?'haric':'dahil';
-  SIP.kalemler=(t.kalemler||[]).filter(k=>k.ad).map(k=>({kod:k.kod||(urunler.find(u=>u.ad===k.ad)||{}).kod||'',ad:k.ad,adet:k.adet,fiyat:k.fiyat,pb:k.pb||'TL',kdvDahil:false}));
+  SIP.kalemler=(t.kalemler||[]).filter(k=>k.ad).map(k=>({kod:k.kod||(urunler.find(u=>u.ad===k.ad)||{}).kod||'',ad:k.ad,adet:k.adet,fiyat:k.fiyat,pb:k.pb||'TL',kdvDahil:!!k.kdvDahil}));
   if(!SIP.kalemler.length)SIP.kalemler=sipBos().kalemler;sipKaydetTaslak();sekmeAc('siparis')}
 const trUst=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
 

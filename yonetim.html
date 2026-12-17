@@ -33,6 +33,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--mavi);background:#fff;color:var(--mavi);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn.dolu{background:var(--mavi);color:#fff}.btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff}
 .btn.kucuk{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.kirmizi{border-color:#c62828;color:#c62828}
 .btn:disabled{opacity:.5;cursor:wait}
 .satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ipucu{font-size:13px;color:var(--gri);margin:6px 0 0}
@@ -513,7 +514,7 @@ function sipCiz(){$('#rolUyari').hidden=!!SV;if(!SV){$('#rolUyari').textContent=
       <td><button class="btn kucuk" data-dkaydet="${i}" type="button">Kaydet</button></td></tr>`).join('')}</tbody>`;
   const ROLB={'Satış Müdürü':'Teklif ve sipariş onayı','Muhasebe':'Faturalandırma','Finans':'Ödeme takibi','Depo':'Sevk ve depo çıkışı','Satış Destek':'Arvento tanımı'};
   $('#rolOzet').innerHTML=Object.keys(ROLB).map(r=>{const l=SV.personel.filter(p=>p.rol===r&&p.aktif&&p.eposta);return `<div style="border:1px solid ${l.length?'#cfe3d6':'#f1c1bd'};background:${l.length?'#f2faf5':'#fdf1f0'};border-radius:8px;padding:8px 10px;font-size:13px"><b>${esc(r)}</b> · ${esc(ROLB[r])}<br>${l.length?l.map(p=>esc(p.ad)+' &lt;'+esc(p.eposta)+'&gt;').join('<br>'):'<b style="color:#c62828">Tanımlı kişi / e-posta yok – bildirim gitmez</b>'}</div>`}).join('');
-  $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td style="white-space:nowrap"><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button> ${p.eposta&&p.aktif?`<button class="btn kucuk" data-pmail="${esc(p.kod)}" type="button">Giriş bilgisi gönder</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
+  $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td style="white-space:nowrap"><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button> ${p.eposta&&p.aktif?`<button class="btn kucuk" data-pmail="${esc(p.kod)}" type="button">Giriş bilgisi gönder</button>`:''} <button class="btn kucuk kirmizi" data-psil="${esc(p.kod)}" type="button">Sil</button></td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
 $('#oKaydet').onclick=async()=>{try{await api('y_siparis_ayar',{ayarlar:{onayKurali:$('#oKural').value,onayEsigi:$('#oEsik').value.replace(',','.'),sevkOdemeSarti:$('#oOdeme').checked}});await yukle(true);bildir('Kaydedildi.')}catch(e){bildir(e.message,5000)}};
 $('#kGuncelle').onclick=async()=>{const b=$('#kGuncelle');b.disabled=true;try{const k=await api('y_kur_guncelle');bildir(k.kur>0&&!k.hata?'Kur güncellendi: '+String(k.kur).replace('.',',')+' TL':'Kur alınamadı: '+(k.hata||'bilinmeyen hata'),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{b.disabled=false}};
 $('#lAktar').onclick=async()=>{$('#lAktar').disabled=true;bildir('LOGO dosyaları okunuyor…',60000);try{const j=await api('y_logo_aktar');bildir('Aktarıldı: '+[j.stok?j.stok.satir+' stok satırı':'',j.cari?j.cari.cari+' cari':'',j.fiyat?j.fiyat.urun+' ürün fiyatı':''].filter(Boolean).join(', ')+(j.stok&&j.stok.yeniAmbar.length?' · yeni ambar: '+j.stok.yeniAmbar.join(', '):''),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{$('#lAktar').disabled=false}};
@@ -532,6 +533,10 @@ async function personelMail(veri,ad,btn){if(btn)btn.disabled=true;
   catch(e){bildir(personelMailHata(e),7000)}finally{if(btn)btn.disabled=false}}
 $('#pHepsi').onclick=()=>{const n=(SV&&SV.personel||[]).filter(p=>p.aktif&&p.eposta).length;if(!n){bildir('E-posta adresi tanımlı aktif personel yok.');return}
   if(confirm(n+' kişiye kod ve PIN bilgileri e-postayla gönderilsin mi?'))personelMail({hepsi:true},'',$('#pHepsi'))};
+$('#personelTablo').addEventListener('click',async e=>{const k=e.target.dataset.psil;if(!k)return;const p=SV.personel.find(x=>x.kod===k);
+  if(!confirm(p.ad+' ('+p.rol+', kod '+p.kod+') tamamen silinsin mi?\n\nKişi operasyon paneline giremez ve e-posta almaz. Geçmiş siparişlerde adı kayıtlı kalır. Bu işlem geri alınamaz.'))return;
+  e.target.disabled=true;try{const j=await api('y_personel_sil',{kod:k});if(pDuz===k)$('#pVazgec').click();$('#pSonuc').textContent=j.silinen+' silindi.';bildir(j.silinen+' silindi.');await yukle(true)}
+  catch(err){bildir(/Bilinmeyen işlem/.test(err.message)?'Silmek için Apps Script\'te Sipariş.gs dosyasını güncelleyip Dağıt → Yeni sürüm yapın.':err.message,7000);e.target.disabled=false}});
 $('#personelTablo').addEventListener('click',e=>{const k=e.target.dataset.pmail;if(!k)return;const p=SV.personel.find(x=>x.kod===k);if(confirm(p.ad+' ('+p.eposta+') adresine kod ve PIN gönderilsin mi?'))personelMail({kod:k},p.ad,e.target)});
 
 /* ---------- ayarlar ---------- */

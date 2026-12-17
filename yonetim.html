@@ -74,6 +74,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <button role="tab" data-p="takip" aria-selected="false">Takip & Hatırlatma</button>
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
     <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
+    <button role="tab" data-p="personel" aria-selected="false">Personel & Görevler</button>
     <button role="tab" data-p="siparis" aria-selected="false">Sipariş & Depo</button>
     <button role="tab" data-p="hedef" aria-selected="false">Hedef & Prim</button>
     <button role="tab" data-p="rapor" aria-selected="false">Rapor & Yetki</button>
@@ -189,13 +190,18 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <p class="ipucu" style="margin:-6px 0 10px">Satışçı yalnızca işaretli depoları görür ve bu depolardan sipariş çıkarır. "Ana" depodan çıkışları depocu, şube depolarından çıkışları satışçı sevk eder.</p>
     <div class="scroll"><table class="t" id="depoTablo"></table></div>
   </div>
+</section>
+
+<section id="p-personel" class="panel">
   <div class="kart">
-    <h2>Personel (onay, muhasebe, finans, depo, satış destek)</h2>
+    <h2>Personel ve görevler</h2>
+    <p style="margin:0 0 8px">Satış müdürü, muhasebe, finans, depo ve satış destek çalışanlarını buradan ekleyin. Görevi <b>Rol</b> alanından seçin; kişi operasyon paneline kendisine verilen <b>kod ve PIN</b> ile girer.</p>
+    <p class="ipucu" id="rolUyari" style="color:#c62828;font-weight:600" hidden></p>
     <p class="ipucu" style="margin:0 0 6px">Her kişi operasyon paneline kendi <b>kodu ve PIN'i</b> ile girer; e-postalar rolüne göre gider. Muhasebe: faturalanacak sipariş · Finans: ödeme takibi · Depo: ana depodan sevk ve şube depolarından çıkış · Satış Destek: Arvento tanımı (satışçı tanım evrakı yükleyince).</p>
     <div id="rolOzet" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 12px"></div>
     <div class="grid">
       <label>Ad Soyad<input id="pAd"></label>
-      <label>Rol<select id="pRol"></select></label>
+      <label>Rol (görev)<select id="pRol"></select></label>
       <label>E-posta (bildirimler)<input id="pEp" type="email"></label>
       <label>Telefon<input id="pTel" type="tel"></label>
       <label>PIN (boşsa otomatik)<input id="pPin" inputmode="numeric" maxlength="6"></label>
@@ -203,6 +209,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><span class="ipucu" id="pSonuc" style="margin:0"></span></div>
     <table class="t stack" id="personelTablo" style="margin-top:12px"></table>
   </div>
+  <div class="kart"><p class="ipucu" style="margin:0">Operasyon paneli: <a href="operasyon.html" target="_blank" rel="noopener">operasyon.html</a> · Kişiler bu adresten kod ve PIN ile girer.</p></div>
 </section>
 
 <section id="p-hedef" class="panel">
@@ -488,10 +495,12 @@ $('#sKaydet').onclick=async()=>{const il=$('#sIl').value;if(!$('#sAd').value.tri
 
 /* ---------- sipariş & depo ---------- */
 let SV=null,pDuz=null;
-function sipCiz(){if(!SV)return;const a=SV.ayarlar;
+function sipCiz(){$('#rolUyari').hidden=!!SV;if(!SV){$('#rolUyari').textContent='Sipariş modülü sunucudan okunamadı: Apps Script\'te Sipariş.gs dosyasını ekleyip kurulumuCalistir ve Dağıt → Yeni sürüm yapın.';return}const a=SV.ayarlar;
   if(!(document.activeElement&&document.activeElement.closest('#p-siparis'))){$('#oKural').value=a.onayKurali;$('#oEsik').value=a.onayEsigi||'';$('#oOdeme').checked=a.sevkOdemeSarti}
   $('#lSon').textContent=a.sonAktarim||'—';const kb=a.kur||{};$('#kKur').textContent=kb.kur>0?String(kb.kur).replace('.',',')+' TL ('+String(kb.tarih||'').split('-').reverse().join('.')+')':'alınamadı';$('#kHata').textContent=kb.hata?'Son hata: '+kb.hata:'';$('#lUrun').textContent=SV.stokOzet.urun;$('#lCari').textContent=SV.stokOzet.cari;$('#lKlasor').href=a.logoKlasor||'#';
-  $('#pRol').innerHTML=SV.roller.map(x=>`<option>${esc(x)}</option>`).join('');
+  const TUM_ROLLER=['Satış Müdürü','Muhasebe','Finans','Depo','Satış Destek'],eksikR=TUM_ROLLER.filter(r=>!SV.roller.includes(r)),secR=$('#pRol').value;
+  $('#pRol').innerHTML=[...SV.roller,...eksikR].map(x=>`<option value="${esc(x)}"${eksikR.includes(x)?' disabled':''}>${esc(x)}${eksikR.includes(x)?' (önce Sipariş.gs güncellenmeli)':''}</option>`).join('');if(secR&&!eksikR.includes(secR))$('#pRol').value=secR;
+  $('#rolUyari').hidden=!eksikR.length;$('#rolUyari').textContent=eksikR.length?'“'+eksikR.join(', ')+'” rolü sunucuda henüz yok: Apps Script\'te Sipariş.gs dosyasını güncelleyip kurulumuCalistir ve Dağıt → Yeni sürüm yapın, sonra bu sayfayı yenileyin.':'';
   $('#depoTablo').innerHTML=`<thead><tr><th>LOGO ambarı</th><th>Görünen ad</th><th>Tür</th>${V.satiscilar.map(s=>`<th title="${esc(s.ad)}">${esc(s.ad.split(' ')[0])}<div class="not">${esc(s.kod)}</div></th>`).join('')}<th>Herkes</th><th></th></tr></thead><tbody>
     ${SV.depolar.map((d,i)=>`<tr data-i="${i}"><td><b>${esc(d.ambar)}</b></td><td><input data-f="ad" value="${esc(d.ad)}" style="min-height:36px;width:180px"></td>
       <td><select data-f="tur" style="min-height:36px"><option${d.tur==='Ana'?' selected':''}>Ana</option><option${d.tur==='Şube'?' selected':''}>Şube</option><option${d.tur==='Kapalı'?' selected':''}>Kapalı</option></select></td>

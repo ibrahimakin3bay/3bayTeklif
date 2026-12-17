@@ -181,7 +181,9 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
       <label>Telefon<input id="pTel" type="tel"></label>
       <label>PIN (boşsa otomatik)<input id="pPin" inputmode="numeric" maxlength="6"></label>
     </div>
-    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><span class="ipucu" id="pSonuc" style="margin:0"></span></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink);margin-top:10px"><input type="checkbox" id="pMail" checked style="min-height:0;width:20px;height:20px;margin:0"> Kaydedince giriş bilgilerini (kod, PIN, panel adresi) kişiye e-postayla gönder</label>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><button class="btn" id="pHepsi" type="button" style="margin-left:auto">Tüm personele giriş bilgisi gönder</button></div>
+    <p class="ipucu" id="pSonuc" style="margin:8px 0 0"></p>
     <table class="t stack" id="personelTablo" style="margin-top:12px"></table>
   </div>
   <div class="kart"><p class="ipucu" style="margin:0">Operasyon paneli: <a href="operasyon.html" target="_blank" rel="noopener">operasyon.html</a> · Kişiler bu adresten kod ve PIN ile girer.</p></div>
@@ -511,7 +513,7 @@ function sipCiz(){$('#rolUyari').hidden=!!SV;if(!SV){$('#rolUyari').textContent=
       <td><button class="btn kucuk" data-dkaydet="${i}" type="button">Kaydet</button></td></tr>`).join('')}</tbody>`;
   const ROLB={'Satış Müdürü':'Teklif ve sipariş onayı','Muhasebe':'Faturalandırma','Finans':'Ödeme takibi','Depo':'Sevk ve depo çıkışı','Satış Destek':'Arvento tanımı'};
   $('#rolOzet').innerHTML=Object.keys(ROLB).map(r=>{const l=SV.personel.filter(p=>p.rol===r&&p.aktif&&p.eposta);return `<div style="border:1px solid ${l.length?'#cfe3d6':'#f1c1bd'};background:${l.length?'#f2faf5':'#fdf1f0'};border-radius:8px;padding:8px 10px;font-size:13px"><b>${esc(r)}</b> · ${esc(ROLB[r])}<br>${l.length?l.map(p=>esc(p.ad)+' &lt;'+esc(p.eposta)+'&gt;').join('<br>'):'<b style="color:#c62828">Tanımlı kişi / e-posta yok – bildirim gitmez</b>'}</div>`}).join('');
-  $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button></td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
+  $('#personelTablo').innerHTML=`<thead><tr><th>Kod</th><th>Ad Soyad</th><th>Rol</th><th>E-posta</th><th>PIN</th><th>Durum</th><th></th></tr></thead><tbody>${SV.personel.map(p=>`<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.rol)}</td><td>${esc(p.eposta)}</td><td>${esc(p.pin)}</td><td>${p.aktif?'Aktif':'Pasif'}</td><td style="white-space:nowrap"><button class="btn kucuk" data-pduz="${esc(p.kod)}" type="button">Düzenle</button> ${p.eposta&&p.aktif?`<button class="btn kucuk" data-pmail="${esc(p.kod)}" type="button">Giriş bilgisi gönder</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="not">Henüz personel yok.</td></tr>'}</tbody>`}
 $('#oKaydet').onclick=async()=>{try{await api('y_siparis_ayar',{ayarlar:{onayKurali:$('#oKural').value,onayEsigi:$('#oEsik').value.replace(',','.'),sevkOdemeSarti:$('#oOdeme').checked}});await yukle(true);bildir('Kaydedildi.')}catch(e){bildir(e.message,5000)}};
 $('#kGuncelle').onclick=async()=>{const b=$('#kGuncelle');b.disabled=true;try{const k=await api('y_kur_guncelle');bildir(k.kur>0&&!k.hata?'Kur güncellendi: '+String(k.kur).replace('.',',')+' TL':'Kur alınamadı: '+(k.hata||'bilinmeyen hata'),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{b.disabled=false}};
 $('#lAktar').onclick=async()=>{$('#lAktar').disabled=true;bildir('LOGO dosyaları okunuyor…',60000);try{const j=await api('y_logo_aktar');bildir('Aktarıldı: '+[j.stok?j.stok.satir+' stok satırı':'',j.cari?j.cari.cari+' cari':'',j.fiyat?j.fiyat.urun+' ürün fiyatı':''].filter(Boolean).join(', ')+(j.stok&&j.stok.yeniAmbar.length?' · yeni ambar: '+j.stok.yeniAmbar.join(', '):''),8000);await yukle(true)}catch(e){bildir(e.message,8000)}finally{$('#lAktar').disabled=false}};
@@ -521,7 +523,16 @@ $('#depoTablo').addEventListener('click',async e=>{const i=e.target.dataset.dkay
 $('#personelTablo').addEventListener('click',e=>{const k=e.target.dataset.pduz;if(!k)return;const p=SV.personel.find(x=>x.kod===k);pDuz=k;$('#pAd').value=p.ad;$('#pRol').value=p.rol;$('#pEp').value=p.eposta||'';$('#pTel').value=p.tel||'';$('#pPin').value=p.pin;$('#pVazgec').hidden=false;$('#pAd').focus()});
 $('#pVazgec').onclick=()=>{pDuz=null;['pAd','pEp','pTel','pPin'].forEach(i=>$('#'+i).value='');$('#pVazgec').hidden=true};
 $('#pKaydet').onclick=async()=>{const v={kod:pDuz,ad:$('#pAd').value.trim(),rol:$('#pRol').value,eposta:$('#pEp').value.trim(),tel:$('#pTel').value.trim(),pin:$('#pPin').value.trim()};if(!v.ad){bildir('Ad soyad girin.');return}
-  try{const j=await api('y_personel',{personel:v});$('#pSonuc').textContent=v.ad+' · kod '+j.kod+' · PIN '+j.pin+' (operasyon paneline bu bilgilerle girer)';$('#pVazgec').click();await yukle(true)}catch(e){bildir(e.message,5000)}};
+  try{const j=await api('y_personel',{personel:v});let m=v.ad+' · kod '+j.kod+' · PIN '+j.pin+' (operasyon paneline bu bilgilerle girer)';
+    if($('#pMail').checked&&v.eposta){try{await api('y_personel_bilgi',{kod:j.kod});m+=' · Giriş bilgileri '+v.eposta+' adresine e-postayla gönderildi.'}catch(e){m+=' · E-posta gönderilemedi: '+personelMailHata(e)}}
+    $('#pSonuc').textContent=m;$('#pVazgec').click();await yukle(true)}catch(e){bildir(e.message,5000)}};
+const personelMailHata=e=>/Bilinmeyen işlem/.test(e.message)?'Apps Script\'te Sipariş.gs dosyasını güncelleyip Dağıt → Yeni sürüm yapın.':e.message;
+async function personelMail(veri,ad,btn){if(btn)btn.disabled=true;
+  try{const j=await api('y_personel_bilgi',veri);$('#pSonuc').textContent='Giriş bilgileri gönderildi: '+j.gonderilen.join(', ')+(j.atlanan.length?' · E-postası olmadığı için gönderilmedi: '+j.atlanan.join(', '):'');bildir('E-posta gönderildi.')}
+  catch(e){bildir(personelMailHata(e),7000)}finally{if(btn)btn.disabled=false}}
+$('#pHepsi').onclick=()=>{const n=(SV&&SV.personel||[]).filter(p=>p.aktif&&p.eposta).length;if(!n){bildir('E-posta adresi tanımlı aktif personel yok.');return}
+  if(confirm(n+' kişiye kod ve PIN bilgileri e-postayla gönderilsin mi?'))personelMail({hepsi:true},'',$('#pHepsi'))};
+$('#personelTablo').addEventListener('click',e=>{const k=e.target.dataset.pmail;if(!k)return;const p=SV.personel.find(x=>x.kod===k);if(confirm(p.ad+' ('+p.eposta+') adresine kod ve PIN gönderilsin mi?'))personelMail({kod:k},p.ad,e.target)});
 
 /* ---------- ayarlar ---------- */
 function ayarCiz(){const a=V.ayarlar||{};if(document.activeElement&&document.activeElement.closest('#p-ayarlar'))return;

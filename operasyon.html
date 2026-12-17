@@ -52,6 +52,7 @@ dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size
 <header>
   <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span>
     <h1>Operasyon Paneli <small id="kim"></small></h1>
+    <button class="btn" id="izinBtn" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">İzindeyim</button>
     <button class="btn" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Yenile</button>
     <button class="btn" id="cikis" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Çıkış</button></div>
   <nav id="sek" role="tablist" hidden></nav>
@@ -65,6 +66,7 @@ dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size
     <p class="ipucu">Satış müdürü, muhasebe, finans ve depo sorumluları kod ve PIN'lerini yöneticiden alır. Yönetici, kod alanına <b>yonetici</b> yazıp panel şifresiyle girebilir.</p>
   </section>
   <section id="anaP" hidden>
+    <div id="ekipBilgi" hidden style="border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px"></div>
     <div class="satir" style="margin-bottom:12px"><input id="ara" type="search" placeholder="Müşteri, seri no, satışçı" style="flex:1"><span class="ipucu" id="sayac" style="margin:0"></span></div>
     <div class="duzen"><div class="liste" id="liste"></div><div class="detay" id="detay"><div class="kart bos">Soldan bir sipariş seçin.</div></div></div>
   </section>
@@ -113,9 +115,20 @@ async function yukle(bilgi){try{V=await api('op_liste');VT=[];if(yetki('Satış 
   $('#girisP').hidden=true;$('#anaP').hidden=false;$('#sek').hidden=false;$('#yenile').hidden=false;$('#cikis').hidden=false;$('#kim').textContent='· '+K.ad+' ('+K.rol+')';
   const sk=SEKMELER[K.rol]||SEKMELER['Yönetici'];if(!sekme||!sk.some(s=>s[0]===sekme))sekme=sk[0][0];
   $('#sek').innerHTML=sk.map(s=>`<button role="tab" data-s="${s[0]}" aria-selected="${s[0]===sekme}">${esc(s[1])} · ${(s[3]==='t'?VT:V.siparisler).filter(s[2]).length}</button>`).join('');
-  ciz();if(bilgi)bildir('Güncellendi.')}
+  ekipCiz();ciz();if(bilgi)bildir('Güncellendi.')}
 $('#sek').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sekme=b.dataset.s;$$('#sek button').forEach(x=>x.setAttribute('aria-selected',x===b));ciz()};
 $('#ara').oninput=ciz;
+function ekipCiz(){const d=V.destek,b=$('#izinBtn'),e=$('#ekipBilgi');const ds=K.rol==='Satış Destek'&&d;b.hidden=!ds;
+  if(!d||!(d.ekip||[]).length){e.hidden=true;return}e.hidden=false;
+  if(ds){b.textContent=d.izinde?'İzinden döndüm':'İzindeyim';b.style.background=d.izinde?'#b26a00':'transparent';b.style.borderColor=d.izinde?'#b26a00':'#7fa3c7'}
+  const ben=(d.ekip||[]).find(x=>x.kod===d.ben),izinli=(d.ekip||[]).filter(x=>x.izinde&&x.kod!==d.ben);
+  e.style.background=ds&&d.izinde?'#fff4e0':'#eef4fb';e.style.border='1px solid '+(ds&&d.izinde?'#f0c78a':'#cfe0f1');
+  e.innerHTML=ds?(d.izinde?'<b>İzindesiniz.</b> Satışçılarınızın tanımları diğer satış desteklere görünüyor ve e-postaları onlara gidiyor. Dönünce <b>İzinden döndüm</b> deyin.<br>':'')+
+    'Satışçılarınız: <b>'+esc((ben&&ben.satiscilar||[]).join(', ')||'atama yok (tüm satışçılar)')+'</b>'+(d.vekalet&&d.vekalet.length?'<br><b style="color:#b26a00">Vekâlet:</b> '+esc(d.vekalet.join(', '))+' izinde; onların satışçılarının tanımları da size düşüyor.':'')
+    :'Satış destek ekibi: '+(d.ekip||[]).map(x=>'<b>'+esc(x.ad)+'</b>'+(x.izinde?' <span class="rozet tur">izinde</span>':'')+' – '+esc(x.satiscilar.join(', ')||'tüm satışçılar')).join(' · ')}
+$('#izinBtn').onclick=async()=>{const yeni=!(V.destek&&V.destek.izinde);
+  if(!confirm(yeni?'İzne çıkıyorsunuz. Satışçılarınızın tanımları dönene kadar diğer satış desteklere görünecek ve onlara e-posta gidecek. Onaylıyor musunuz?':'İzinden döndüğünüzü onaylıyor musunuz? Satışçılarınızın tanımları yeniden yalnızca size düşecek.'))return;
+  $('#izinBtn').disabled=true;try{await api('op_izin',{izinde:yeni});bildir(yeni?'İzindesiniz; ekip arkadaşlarınıza bilgi gitti.':'Hoş geldiniz; satışçılarınız yeniden sizde.',6000);await yukle()}catch(e){bildir(e.message,6000)}finally{$('#izinBtn').disabled=false}};
 function ciz(){const sk=(SEKMELER[K.rol]||SEKMELER['Yönetici']).find(s=>s[0]===sekme),q=$('#ara').value.toLocaleLowerCase('tr');
   if(sk[3]==='t')return tCiz(sk,q);
   const l=V.siparisler.filter(sk[2]).filter(o=>!q||(o.unvan+' '+o.seri+' '+o.satisci).toLocaleLowerCase('tr').includes(q));

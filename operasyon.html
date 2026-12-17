@@ -94,11 +94,12 @@ const SEKMELER={
   'Satış Müdürü':[['onay','Sipariş onayı',o=>o.durum==='Onay Bekliyor'],['acik','Süreçte',o=>!kapali(o)&&o.durum!=='Sevk Edildi'],['tum','Tümü',()=>true]],
   'Muhasebe':[['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['tum','Tümü',()=>true]],
   'Finans':[['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['tum','Tümü',()=>true]],
+  'Satış Destek':[['tanim','Tanım bekleyen',o=>o.tanimDurumu==='Tanım Bekliyor'],['satisci','Satışçıda',o=>['Evrak Bekleniyor','Değişiklik Gerekiyor','Evrak Eksik'].includes(o.tanimDurumu)&&!kapali(o)],['yapildi','Tanımlandı',o=>o.tanimDurumu==='Tanımlandı'],['tum','Tümü',o=>!!o.tanimDurumu]],
   'Depo':[['sevk','Sevk bekleyen (ana depo)',o=>o.durum==='Faturalandı'&&anaDepo(o)],['cikis','Çıkış yapılacak (şube)',o=>o.depoCikis==='Bekliyor'],['hazir','Hazırlanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&anaDepo(o)],['tum','Depo tümü',o=>!kapali(o)&&o.durum!=='Onay Bekliyor']]
 };
 const TSEK=[['tonay','Teklif onayı',t=>t.onayDurumu==='Bekliyor','t'],['tteklif','Teklifler',()=>true,'t']];
 SEKMELER['Satış Müdürü']=[SEKMELER['Satış Müdürü'][0],TSEK[0],...SEKMELER['Satış Müdürü'].slice(1),TSEK[1]];
-SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0][2]],TSEK[0],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['cikis','Depo çıkışı',SEKMELER['Depo'][1][2]],['tum','Tümü',()=>true],TSEK[1]];
+SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0][2]],TSEK[0],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['cikis','Depo çıkışı',SEKMELER['Depo'][1][2]],['tanim','Tanım',SEKMELER['Satış Destek'][0][2]],['tum','Tümü',()=>true],TSEK[1]];
 let VT=[],seciliT=null;
 const yetki=(...r)=>K&&(K.rol==='Yönetici'||r.includes(K.rol));
 
@@ -121,7 +122,7 @@ function ciz(){const sk=(SEKMELER[K.rol]||SEKMELER['Yönetici']).find(s=>s[0]===
   $('#sayac').textContent=l.length+' sipariş';
   $('#liste').innerHTML=l.length?l.map(o=>`<button type="button" class="sp" data-seri="${esc(o.seri)}" aria-current="${o.seri===secili}"><div class="ust"><b>${esc(o.unvan)}</b><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
     <div class="alt">${esc(o.seri)} · ${esc(trTarih(o.kayit))} · ${esc(o.satisci)} · ${esc(tutar(o))}</div>
-    <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${o.depoCikis==='Bekliyor'?'<span class="rozet kir">Depo çıkışı bekliyor</span> ':''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
+    <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${o.depoCikis==='Bekliyor'?'<span class="rozet kir">Depo çıkışı bekliyor</span> ':''}${o.tanimDurumu?`<span class="rozet ${TROZ[o.tanimDurumu]||''}">Tanım: ${esc(o.tanimDurumu)}</span> `:''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
   if(secili)detay(secili)}
 $('#liste').onclick=e=>{const bt=e.target.closest('[data-ref]');if(bt){seciliT=bt.dataset.ref;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===bt));tDetay(seciliT);return}const b=e.target.closest('[data-seri]');if(!b)return;secili=b.dataset.seri;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===b));detay(secili)};
 const ttutar=t=>[t.toplamTL?para(t.toplamTL,'TL'):'',t.toplamUSD?para(t.toplamUSD,'USD'):''].filter(Boolean).join(' + ')||'-';
@@ -142,9 +143,16 @@ function tDetay(ref){const t=VT.find(x=>x.ref===ref);if(!t){$('#detay').innerHTM
     ${t.onayDurumu==='Bekliyor'?`<div style="margin-top:14px;border-top:2px solid var(--mavi);padding-top:12px"><label>Not (ret için zorunlu)<input id="tNot"></label><div class="satir" style="margin-top:10px"><button class="btn yesil" data-t="onayla">Onayla</button><button class="btn kirmizi" data-t="reddet">Reddet</button></div></div>`:''}</div>`;
   $('#detay').onclick=async e=>{const b=e.target.closest('[data-t]');if(!b)return;const karar=b.dataset.t,not=$('#tNot').value.trim();if(karar==='reddet'&&!not){bildir('Reddetme nedenini not olarak yazın.');return}
     b.disabled=true;try{await api('op_teklif_karar',{ref:t.ref,karar,not});bildir('Kaydedildi, satışçıya bildirim gitti.');await yukle()}catch(err){bildir(err.message,6000);b.disabled=false}}}
+const TROZ={'Tanım Bekliyor':'tur','Tanımlandı':'yes','Değişiklik Gerekiyor':'kir','Evrak Eksik':'kir','Evrak Bekleniyor':'gri'};
+const TKAT={sozlesme:'Arvento Sözleşmesi',sair:'Sair Evraklar'};let tKat='sozlesme';
 const rozetSinif=d=>({'Onay Bekliyor':'tur','Evrak Bekleniyor':'tur','Sevk Edildi':'yes','Reddedildi':'kir','İptal':'gri'})[d]||'';
 function dosyaB64(f){return new Promise((ok,h)=>{const r=new FileReader();r.onload=()=>ok({data:String(r.result).split(',')[1],mime:f.type||'application/pdf'});r.onerror=h;r.readAsDataURL(f)})}
 
+function tanimBolum(o){const evr=o.tanimEvraklari||[];
+  return `<div style="margin-top:14px;border:1px solid var(--cizgi);border-radius:10px;padding:12px"><div class="satir" style="justify-content:space-between"><b style="font-size:16px">TANIM</b><span class="rozet ${TROZ[o.tanimDurumu]||''}">${esc(o.tanimDurumu||'Sipariş onayı bekleniyor')}</span></div>
+    ${o.tanimNotu||o.tanimYapan?`<p class="ipucu" style="margin:6px 0">${esc([o.tanimZamani,o.tanimYapan].filter(Boolean).join(' · '))}${o.tanimNotu?' · <b>'+esc(o.tanimNotu)+'</b>':''}</p>`:''}
+    <div class="satir" role="tablist" style="margin:10px 0 6px;gap:6px">${Object.keys(TKAT).map(k=>`<button type="button" class="btn${k===tKat?' dolu':''}" style="min-height:34px" data-tkat="${k}">${TKAT[k]} · ${evr.filter(e=>e.kat===k).length}</button>`).join('')}</div>
+    ${evr.filter(e=>e.kat===tKat).map(e=>`<a class="evr" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.tur||'Evrak')} · ${esc(e.zaman||'')}</a>`).join('')||'<p class="ipucu">Bu sekmede evrak yok.</p>'}</div>`}
 function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#detay').innerHTML='<div class="kart bos">Soldan bir sipariş seçin.</div>';return}
   const v=o.veri||{},c=v.cari||{},os=v.odemeSorumlusu||{};
   const kal=(v.kalemler||[]).map(k=>`<div class="kal"><span>${esc(k.adet)} × ${esc(k.ad)} <span class="ipucu">${esc(k.kod)}</span>${k.minAlti?' <span class="rozet kir">min. altı</span>':''}</span><b>${esc(para(k.net*k.adet,k.pb))}</b>${k.maliyet&&K.rol==='Yönetici'?`<span class="ipucu">maliyet ${esc(para(k.maliyet*k.adet,k.pb))}</span>`:''}</div>`).join('');
@@ -158,6 +166,8 @@ function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#deta
     ${V.ayarlar.sevkOdemeSarti&&o.odeme!=='Alındı'?'<p class="ipucu" style="color:var(--kirmizi)">Ödeme alınmadan sevk edilemez (ayar).</p>':''}<div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="sevk">Onayla ve sevk et</button></div></div>`;
   if(o.depoCikis==='Bekliyor'&&yetki('Depo'))ak+=`<div style="margin-top:14px;border-top:1px solid var(--cizgi);padding-top:12px"><p style="margin:0 0 8px"><b>${esc(o.sevkEden)}</b> ürünleri <b>${esc(depoAd(o.depo))}</b> deposundan teslim etti. LOGO'da bu depodan çıkışı yapıp işaretleyin.</p><label>Çıkış fiş no (isteğe bağlı)<input id="dFis"></label>
     <div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="cikis">Çıkış yapıldı</button></div></div>`;
+  if(o.tanimDurumu&&!kapali(o)&&yetki('Satış Destek'))ak+=`<div><b>Tanım işlemi</b><label style="margin-top:8px">Açıklama (değişiklik / eksik evrak için zorunlu)<textarea id="tNotS" rows="3" style="width:100%;box-sizing:border-box;border:1px solid var(--cizgi);border-radius:8px;padding:8px;font:inherit"></textarea></label>
+    <div class="satir" style="margin-top:10px"><button class="btn yesil" data-a="tanimlandi">Tanım yapıldı</button><button class="btn" style="border-color:#b26a00;color:#b26a00" data-a="degisiklik">Değişiklik gerekiyor</button><button class="btn kirmizi" data-a="eksik">Evrak eksik</button></div></div>`;
   if(!kapali(o)&&o.durum!=='Sevk Edildi'&&yetki('Satış Müdürü'))ak+=`<div class="satir" style="margin-top:12px"><button class="btn kirmizi" data-a="iptal" style="min-height:36px">Siparişi iptal et</button></div>`;
   $('#detay').innerHTML=`<div class="kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">${esc(o.seri)} · ${esc(o.unvan)}</h2><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
     <dl><dt>Satışçı</dt><dd>${esc(o.satisci)} · ${esc(o.kayit)}</dd><dt>Cari</dt><dd>${o.cariKod?esc(o.cariKod):'<span class="rozet tur">Yeni cari</span>'}</dd>
@@ -172,14 +182,17 @@ function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#deta
     ${v.not?`<dt>Not</dt><dd>${esc(v.not)}</dd>`:''}</dl>
     ${kal}<div class="kal"><b>Toplam (KDV hariç)</b><b>${esc(tutar(o))}</b></div>
     <div style="margin-top:12px">${o.pdf?`<a class="evr" style="background:var(--mavi2);color:var(--mavi)" href="${esc(o.pdf)}" target="_blank" rel="noopener">Sipariş sözleşmesi</a>`:''}${o.evraklar.map(e=>`<a class="evr" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.tur||e.ad)}</a>`).join('')}${o.klasor?`<a class="evr" style="background:#eceff2;color:#333" href="${esc(o.klasor)}" target="_blank" rel="noopener">Drive klasörü</a>`:''}</div>
+    ${o.tanimDurumu||(o.tanimEvraklari||[]).length?tanimBolum(o):''}
     ${ak?`<div style="margin-top:14px;border-top:2px solid var(--mavi);padding-top:12px">${ak}</div>`:''}
     <details style="margin-top:12px"><summary class="ipucu" style="cursor:pointer">İşlem geçmişi</summary>${o.gecmis.map(g=>`<div class="ipucu">${esc(g.z)} · ${esc(g.m)}</div>`).join('')}</details></div>`;
-  $('#detay').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;let islem,veri={seri:o.seri};
+  $('#detay').onclick=async e=>{const kt=e.target.closest('[data-tkat]');if(kt){tKat=kt.dataset.tkat;const n=$('#tNotS')&&$('#tNotS').value;detay(o.seri);if(n)$('#tNotS').value=n;return}
+    const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;let islem,veri={seri:o.seri};
     if(a==='onayla'||a==='reddet'){islem='op_onay';veri.karar=a;veri.not=$('#dNot').value;if(a==='reddet'&&!veri.not){bildir('Reddetme nedenini not olarak yazın.');return}}
     else if(a==='fatura'){islem='op_fatura';veri.faturaNo=$('#dFatNo').value.trim();if(!veri.faturaNo){bildir('Fatura no girin.');return}const f=$('#dFatPdf').files[0];if(f)veri.pdf=await dosyaB64(f)}
     else if(a==='evrak'){const n=prompt('Hangi evrak eksik?');if(!n)return;islem='op_evrak_eksik';veri.not=n}
     else if(a==='odeme'){islem='op_odeme';veri.yontem=$('#dOdY').value}
     else if(a==='sevk'){islem='op_sevk';veri.teslimSekli=$('#dTes').value;veri.takipNo=$('#dTak').value.trim()}
+    else if(['tanimlandi','degisiklik','eksik'].includes(a)){islem='op_tanim';veri.karar=a;veri.not=$('#tNotS').value.trim();if(a!=='tanimlandi'&&!veri.not){bildir('Satışçıya ne yapması gerektiğini açıklama kutusuna yazın.');$('#tNotS').focus();return}}
     else if(a==='cikis'){islem='op_depo_cikis';veri.fisNo=$('#dFis').value.trim()}
     else if(a==='iptal'){const n=prompt('İptal nedeni:');if(!n)return;islem='op_iptal';veri.not=n}
     b.disabled=true;try{const j=await api(islem,veri);const i=V.siparisler.findIndex(x=>x.seri===o.seri);if(i>=0&&j.siparis)V.siparisler[i]=Object.assign({},V.siparisler[i],j.siparis);bildir('Kaydedildi, ilgililere bildirim gitti.');await yukle()}

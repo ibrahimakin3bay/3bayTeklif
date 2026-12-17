@@ -960,7 +960,7 @@ function sipDetayCiz(seri){const o=sipSiparisler.find(x=>x.seri===seri);if(!o)re
   d.scrollIntoView({behavior:'smooth'});
   $('#sdKapat').onclick=()=>{d.hidden=true};
   const l=$('#sdLink');if(l)l.onclick=()=>waAc(tel,`Sayın ${(o.veri.odemeSorumlusu||{}).ad||''}, ${FIRMA} ${o.seri} numaralı sipariş sözleşmenizi incelemek ve onaylamak için: ${link}`);
-  const sv=$('#sdSevk');if(sv)sv.onclick=()=>pencere('Sevk edildi olarak işaretlensin mi?',depoAdi(o.depo)+' deposundan çıkış yapıldığını onaylıyorsunuz. Muhasebe ve size kayıt düşer.',[{yazi:'Evet, sevk edildi',sinif:'dolu',is:async()=>{try{await api('sevk_satisci',{seri:o.seri,teslimSekli:'Şubeden teslim'});bildir('Sevk kaydedildi.');siparislerimCek()}catch(e){bildir(e.message,6000)}}},{yazi:'Vazgeç'}]);
+  const sv=$('#sdSevk');if(sv)sv.onclick=()=>pencere('Sevk edildi olarak işaretlensin mi?',depoAdi(o.depo)+' deposundan ürünleri teslim ettiğinizi onaylıyorsunuz. Depo sorumlusuna LOGO çıkışını yapması için e-posta gider.',[{yazi:'Evet, sevk edildi',sinif:'dolu',is:async()=>{try{await api('sevk_satisci',{seri:o.seri,teslimSekli:'Şubeden teslim'});bildir('Sevk kaydedildi.');siparislerimCek()}catch(e){bildir(e.message,6000)}}},{yazi:'Vazgeç'}]);
   const ev=$('#sdEvrak');if(ev)ev.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;bildir('Yükleniyor…',30000);
     try{const x=await dosyaOku(f),tur=$('#sdEvrakTur').value;x.tur=tur;const ek=tur==='Islak imzalı sipariş formu'?{musteriOnay:{yontem:'islak',foto:x}}:{evraklar:[x]};
       const j=await api('evrak_yukle',Object.assign({seri:o.seri},ek),90000);const i=sipSiparisler.findIndex(s=>s.seri===o.seri);sipSiparisler[i]=j.siparis;ls.set('tk_siparisler',sipSiparisler);sipDetayCiz(o.seri);bildir('Evrak yüklendi.')}

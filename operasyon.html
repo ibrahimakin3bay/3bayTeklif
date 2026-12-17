@@ -94,11 +94,11 @@ const SEKMELER={
   'Satış Müdürü':[['onay','Sipariş onayı',o=>o.durum==='Onay Bekliyor'],['acik','Süreçte',o=>!kapali(o)&&o.durum!=='Sevk Edildi'],['tum','Tümü',()=>true]],
   'Muhasebe':[['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['tum','Tümü',()=>true]],
   'Finans':[['odeme','Ödeme bekleyen',o=>o.odeme!=='Alındı'&&!kapali(o)&&o.durum!=='Onay Bekliyor'],['fatura','Faturalanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)],['tum','Tümü',()=>true]],
-  'Depo':[['sevk','Sevk bekleyen',o=>o.durum==='Faturalandı'&&anaDepo(o)],['hazir','Hazırlanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&anaDepo(o)],['tum','Ana depo tümü',o=>anaDepo(o)]]
+  'Depo':[['sevk','Sevk bekleyen (ana depo)',o=>o.durum==='Faturalandı'&&anaDepo(o)],['cikis','Çıkış yapılacak (şube)',o=>o.depoCikis==='Bekliyor'],['hazir','Hazırlanacak',o=>['Fatura Bekliyor','Evrak Bekleniyor'].includes(o.durum)&&anaDepo(o)],['tum','Depo tümü',o=>!kapali(o)&&o.durum!=='Onay Bekliyor']]
 };
 const TSEK=[['tonay','Teklif onayı',t=>t.onayDurumu==='Bekliyor','t'],['tteklif','Teklifler',()=>true,'t']];
 SEKMELER['Satış Müdürü']=[SEKMELER['Satış Müdürü'][0],TSEK[0],...SEKMELER['Satış Müdürü'].slice(1),TSEK[1]];
-SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0][2]],TSEK[0],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['tum','Tümü',()=>true],TSEK[1]];
+SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0][2]],TSEK[0],['fatura','Fatura',SEKMELER['Muhasebe'][0][2]],['odeme','Ödeme',SEKMELER['Finans'][0][2]],['sevk','Sevk',SEKMELER['Depo'][0][2]],['cikis','Depo çıkışı',SEKMELER['Depo'][1][2]],['tum','Tümü',()=>true],TSEK[1]];
 let VT=[],seciliT=null;
 const yetki=(...r)=>K&&(K.rol==='Yönetici'||r.includes(K.rol));
 
@@ -121,7 +121,7 @@ function ciz(){const sk=(SEKMELER[K.rol]||SEKMELER['Yönetici']).find(s=>s[0]===
   $('#sayac').textContent=l.length+' sipariş';
   $('#liste').innerHTML=l.length?l.map(o=>`<button type="button" class="sp" data-seri="${esc(o.seri)}" aria-current="${o.seri===secili}"><div class="ust"><b>${esc(o.unvan)}</b><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
     <div class="alt">${esc(o.seri)} · ${esc(trTarih(o.kayit))} · ${esc(o.satisci)} · ${esc(tutar(o))}</div>
-    <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
+    <div class="alt">${o.yeniCari?'<span class="rozet tur">Yeni cari</span> ':''}${o.minAlti?'<span class="rozet kir">Min. fiyat altı</span> ':''}${o.odeme==='Alındı'?'<span class="rozet yes">Ödendi</span> ':''}${o.depoCikis==='Bekliyor'?'<span class="rozet kir">Depo çıkışı bekliyor</span> ':''}${esc(depoAd(o.depo))}</div></button>`).join(''):'<div class="kart bos">Bu listede sipariş yok.</div>';
   if(secili)detay(secili)}
 $('#liste').onclick=e=>{const bt=e.target.closest('[data-ref]');if(bt){seciliT=bt.dataset.ref;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===bt));tDetay(seciliT);return}const b=e.target.closest('[data-seri]');if(!b)return;secili=b.dataset.seri;$$('.sp').forEach(x=>x.setAttribute('aria-current',x===b));detay(secili)};
 const ttutar=t=>[t.toplamTL?para(t.toplamTL,'TL'):'',t.toplamUSD?para(t.toplamUSD,'USD'):''].filter(Boolean).join(' + ')||'-';
@@ -156,16 +156,19 @@ function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#deta
     <div class="satir" style="margin-top:10px"><button class="btn yesil" data-a="odeme">Ödeme alındı</button></div></div>`;
   if(o.durum==='Faturalandı'&&anaDepo(o)&&yetki('Depo'))ak+=`<div style="margin-top:14px;border-top:1px solid var(--cizgi);padding-top:12px"><label>Teslim şekli<select id="dTes"><option>Kargo</option><option>Elden teslim</option><option>Servis aracı</option></select></label><label style="margin-top:8px">Kargo takip no<input id="dTak"></label>
     ${V.ayarlar.sevkOdemeSarti&&o.odeme!=='Alındı'?'<p class="ipucu" style="color:var(--kirmizi)">Ödeme alınmadan sevk edilemez (ayar).</p>':''}<div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="sevk">Onayla ve sevk et</button></div></div>`;
+  if(o.depoCikis==='Bekliyor'&&yetki('Depo'))ak+=`<div style="margin-top:14px;border-top:1px solid var(--cizgi);padding-top:12px"><p style="margin:0 0 8px"><b>${esc(o.sevkEden)}</b> ürünleri <b>${esc(depoAd(o.depo))}</b> deposundan teslim etti. LOGO'da bu depodan çıkışı yapıp işaretleyin.</p><label>Çıkış fiş no (isteğe bağlı)<input id="dFis"></label>
+    <div class="satir" style="margin-top:10px"><button class="btn dolu" data-a="cikis">Çıkış yapıldı</button></div></div>`;
   if(!kapali(o)&&o.durum!=='Sevk Edildi'&&yetki('Satış Müdürü'))ak+=`<div class="satir" style="margin-top:12px"><button class="btn kirmizi" data-a="iptal" style="min-height:36px">Siparişi iptal et</button></div>`;
   $('#detay').innerHTML=`<div class="kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">${esc(o.seri)} · ${esc(o.unvan)}</h2><span class="rozet ${rozetSinif(o.durum)}">${esc(o.durum)}</span></div>
     <dl><dt>Satışçı</dt><dd>${esc(o.satisci)} · ${esc(o.kayit)}</dd><dt>Cari</dt><dd>${o.cariKod?esc(o.cariKod):'<span class="rozet tur">Yeni cari</span>'}</dd>
     <dt>Vergi</dt><dd>${esc([c.vergiDairesi,c.vergiNo].filter(Boolean).join(' · ')||'-')}</dd><dt>Fatura adresi</dt><dd>${esc([c.adres,c.il].filter(Boolean).join(' · ')||'-')}</dd>
     <dt>Ödeme sorumlusu</dt><dd>${esc([os.ad,os.tel,os.eposta].filter(Boolean).join(' · ')||'-')}</dd><dt>Satış türü</dt><dd>${esc(o.satisTuru)} · hat ${esc(String(o.hat).toLocaleLowerCase('tr'))}</dd>
-    <dt>Çıkış deposu</dt><dd>${esc(depoAd(o.depo))}${anaDepo(o)?' (ana depo)':' (şube – satışçı sevk eder)'}</dd><dt>Teslimat</dt><dd>${esc(o.teslimat)}</dd>
+    <dt>Çıkış deposu</dt><dd>${esc(depoAd(o.depo))}${anaDepo(o)?' (ana depo)':' (şube – satışçı teslim eder, depo çıkışı yapar)'}</dd><dt>Teslimat</dt><dd>${esc(o.teslimat)}</dd>
     <dt>Müşteri onayı</dt><dd>${esc(o.musteriOnayi||'yok')}${o.musteriOnayZamani?' · '+esc(o.musteriOnayZamani):''}</dd>
     <dt>Ödeme</dt><dd>${o.odeme==='Alındı'?'<b style="color:var(--yesil)">Alındı</b> · '+esc(o.odemeZamani+' · '+o.odemeyiAlan):'Bekliyor'}</dd>
     ${o.faturaNo?`<dt>Fatura</dt><dd>${esc(o.faturaNo)} · ${esc(o.faturaZamani)}${o.faturaPdf?` · <a href="${esc(o.faturaPdf)}" target="_blank" rel="noopener">PDF</a>`:''}</dd>`:''}
     ${o.sevkZamani?`<dt>Sevk</dt><dd>${esc(o.sevkZamani+' · '+o.sevkEden+(o.sevkNotu?' · '+o.sevkNotu:''))}</dd>`:''}
+    ${o.depoCikis?`<dt>Depo çıkışı</dt><dd>${o.depoCikis==='Yapıldı'?'<b style="color:var(--yesil)">Yapıldı</b> · '+esc([o.depoCikisZamani,o.depoCikisYapan,o.depoCikisNotu].filter(Boolean).join(' · ')):'<b style="color:var(--kirmizi)">Bekliyor</b> (depo sorumlusu)'}</dd>`:''}
     ${v.not?`<dt>Not</dt><dd>${esc(v.not)}</dd>`:''}</dl>
     ${kal}<div class="kal"><b>Toplam (KDV hariç)</b><b>${esc(tutar(o))}</b></div>
     <div style="margin-top:12px">${o.pdf?`<a class="evr" style="background:var(--mavi2);color:var(--mavi)" href="${esc(o.pdf)}" target="_blank" rel="noopener">Sipariş sözleşmesi</a>`:''}${o.evraklar.map(e=>`<a class="evr" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.tur||e.ad)}</a>`).join('')}${o.klasor?`<a class="evr" style="background:#eceff2;color:#333" href="${esc(o.klasor)}" target="_blank" rel="noopener">Drive klasörü</a>`:''}</div>
@@ -177,6 +180,7 @@ function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#deta
     else if(a==='evrak'){const n=prompt('Hangi evrak eksik?');if(!n)return;islem='op_evrak_eksik';veri.not=n}
     else if(a==='odeme'){islem='op_odeme';veri.yontem=$('#dOdY').value}
     else if(a==='sevk'){islem='op_sevk';veri.teslimSekli=$('#dTes').value;veri.takipNo=$('#dTak').value.trim()}
+    else if(a==='cikis'){islem='op_depo_cikis';veri.fisNo=$('#dFis').value.trim()}
     else if(a==='iptal'){const n=prompt('İptal nedeni:');if(!n)return;islem='op_iptal';veri.not=n}
     b.disabled=true;try{const j=await api(islem,veri);const i=V.siparisler.findIndex(x=>x.seri===o.seri);if(i>=0&&j.siparis)V.siparisler[i]=Object.assign({},V.siparisler[i],j.siparis);bildir('Kaydedildi, ilgililere bildirim gitti.');await yukle()}
     catch(err){bildir(err.message,6000);b.disabled=false}}}

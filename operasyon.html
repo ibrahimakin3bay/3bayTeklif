@@ -9,6 +9,9 @@
 <link rel="apple-touch-icon" href="icon-operasyon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3B Operasyon">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>3 Bay · Operasyon</title>
 <link rel="icon" href="icon-192.png">
 <style>
@@ -69,7 +72,7 @@ dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size
     <label>Personel kodu<input id="gKod" inputmode="numeric" maxlength="4" placeholder="9001" autocomplete="username"></label>
     <label style="margin-top:10px">PIN<input id="gPin" type="password" inputmode="numeric" autocomplete="current-password"></label>
     <div class="satir" style="margin-top:12px"><button class="btn dolu" id="gBtn" type="button">Giriş</button></div>
-    <p class="ipucu">Satış müdürü, muhasebe, finans ve depo sorumluları kod ve PIN'lerini yöneticiden alır. Yönetici, kod alanına <b>yonetici</b> yazıp panel şifresiyle girebilir.</p>
+    <p class="ipucu">Satış müdürü, muhasebe, finans, depo ve satış destek çalışanları kod ve PIN'lerini yöneticiden alır. Yönetici, kod alanına <b>yonetici</b> yazıp panel şifresiyle girebilir.</p>
   </section>
   <section id="anaP" hidden>
     <div id="ekipBilgi" hidden style="border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px"></div>
@@ -226,6 +229,16 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ist=e;b.hidden=fal
 b.onclick=async()=>{if(!ist)return;ist.prompt();await ist.userChoice;ist=null;b.hidden=true};
 addEventListener('appinstalled',()=>{b.hidden=true});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});})();
+</script>
+<div id="iosIpucu" hidden style="position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;background:#fff;color:#16202a;border:1px solid #c9d6e3;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px 14px;font:14px/1.45 -apple-system,system-ui,sans-serif">
+  <b>iPhone'a uygulama olarak kurun</b><br>Safari'de alttaki <b>Paylaş</b> düğmesine <span aria-hidden="true">(□↑)</span> dokunun → <b>Ana Ekrana Ekle</b> → <b>Ekle</b>.
+  <button type="button" id="iosKapat" style="float:right;margin-top:6px;border:1px solid #c9d6e3;background:#fff;border-radius:8px;padding:6px 12px;font:inherit;color:#005BAA">Tamam</button>
+</div>
+<script>
+(()=>{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const kurulu=navigator.standalone||matchMedia('(display-mode: standalone)').matches,k='ios_ipucu_'+location.pathname;
+let g=false;try{g=localStorage.getItem(k)}catch(e){}
+if(ios&&!kurulu&&!g){const d=document.getElementById('iosIpucu');d.hidden=false;document.getElementById('iosKapat').onclick=()=>{d.hidden=true;try{localStorage.setItem(k,'1')}catch(e){}}}})();
 </script>
 </body>
 </html>

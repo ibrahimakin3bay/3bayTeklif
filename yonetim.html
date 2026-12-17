@@ -63,6 +63,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
 .demoTik{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#8a5a00;background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:6px 10px;min-height:44px;cursor:pointer}
 .demoTik input{width:18px;height:18px;min-height:0;margin:0}
 .demoBant{background:#fff4e0;color:#7a4a00;border:1px dashed #e0a84a;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;text-align:center}
+.perSeg{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.perSeg button{flex:1 1 220px;min-height:46px;border:1px solid #c9d6e3;background:#fff;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;color:#16202a}.perSeg button[aria-checked=true]{background:#005BAA;border-color:#005BAA;color:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -73,8 +74,7 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <button role="tab" data-p="ozet" aria-selected="true">Özet</button>
     <button role="tab" data-p="takip" aria-selected="false">Takip & Hatırlatma</button>
     <button role="tab" data-p="teklifler" aria-selected="false">Teklifler</button>
-    <button role="tab" data-p="satiscilar" aria-selected="false">Satışçılar</button>
-    <button role="tab" data-p="personel" aria-selected="false">Personel & Görevler</button>
+    <button role="tab" data-p="satiscilar" aria-selected="false">Personel</button>
     <button role="tab" data-p="siparis" aria-selected="false">Sipariş & Depo</button>
     <button role="tab" data-p="hedef" aria-selected="false">Hedef & Prim</button>
     <button role="tab" data-p="rapor" aria-selected="false">Rapor & Yetki</button>
@@ -141,6 +141,8 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
 
 <!-- SATIŞÇILAR -->
 <section id="p-satiscilar" class="panel">
+  <div class="perSeg" role="radiogroup" aria-label="Personel grubu"><button type="button" role="radio" data-pg="satisci" aria-checked="true">Satışçılar</button><button type="button" role="radio" data-pg="operasyon" aria-checked="false">Operasyon personeli (muhasebe, finans, depo, satış destek)</button></div>
+  <div data-grp="satisci">
   <div class="kart" id="satisciForm">
     <h2 id="sfBaslik">Yeni satışçı</h2>
     <div class="grid">
@@ -164,6 +166,26 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <div id="sSonuc"></div>
   </div>
   <div class="kart"><h2>Satışçılar</h2><table class="t stack" id="satisciTablo"></table></div>
+  </div>
+  <div data-grp="operasyon" hidden>
+  <div class="kart">
+    <h2>Operasyon personeli ve görevler</h2>
+    <p style="margin:0 0 8px">Satış müdürü, muhasebe, finans, depo ve satış destek çalışanlarını buradan ekleyin. Görevi <b>Rol</b> alanından seçin; kişi operasyon paneline kendisine verilen <b>kod ve PIN</b> ile girer.</p>
+    <p class="ipucu" id="rolUyari" style="color:#c62828;font-weight:600" hidden></p>
+    <p class="ipucu" style="margin:0 0 6px">Her kişi operasyon paneline kendi <b>kodu ve PIN'i</b> ile girer; e-postalar rolüne göre gider. Muhasebe: faturalanacak sipariş · Finans: ödeme takibi · Depo: ana depodan sevk ve şube depolarından çıkış · Satış Destek: Arvento tanımı (satışçı tanım evrakı yükleyince).</p>
+    <div id="rolOzet" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 12px"></div>
+    <div class="grid">
+      <label>Ad Soyad<input id="pAd"></label>
+      <label>Rol (görev)<select id="pRol"></select></label>
+      <label>E-posta (bildirimler)<input id="pEp" type="email"></label>
+      <label>Telefon<input id="pTel" type="tel"></label>
+      <label>PIN (boşsa otomatik)<input id="pPin" inputmode="numeric" maxlength="6"></label>
+    </div>
+    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><span class="ipucu" id="pSonuc" style="margin:0"></span></div>
+    <table class="t stack" id="personelTablo" style="margin-top:12px"></table>
+  </div>
+  <div class="kart"><p class="ipucu" style="margin:0">Operasyon paneli: <a href="operasyon.html" target="_blank" rel="noopener">operasyon.html</a> · Kişiler bu adresten kod ve PIN ile girer.</p></div>
+  </div>
 </section>
 
 <!-- SİPARİŞ & DEPO -->
@@ -190,26 +212,6 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <p class="ipucu" style="margin:-6px 0 10px">Satışçı yalnızca işaretli depoları görür ve bu depolardan sipariş çıkarır. "Ana" depodan çıkışları depocu, şube depolarından çıkışları satışçı sevk eder.</p>
     <div class="scroll"><table class="t" id="depoTablo"></table></div>
   </div>
-</section>
-
-<section id="p-personel" class="panel">
-  <div class="kart">
-    <h2>Personel ve görevler</h2>
-    <p style="margin:0 0 8px">Satış müdürü, muhasebe, finans, depo ve satış destek çalışanlarını buradan ekleyin. Görevi <b>Rol</b> alanından seçin; kişi operasyon paneline kendisine verilen <b>kod ve PIN</b> ile girer.</p>
-    <p class="ipucu" id="rolUyari" style="color:#c62828;font-weight:600" hidden></p>
-    <p class="ipucu" style="margin:0 0 6px">Her kişi operasyon paneline kendi <b>kodu ve PIN'i</b> ile girer; e-postalar rolüne göre gider. Muhasebe: faturalanacak sipariş · Finans: ödeme takibi · Depo: ana depodan sevk ve şube depolarından çıkış · Satış Destek: Arvento tanımı (satışçı tanım evrakı yükleyince).</p>
-    <div id="rolOzet" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 12px"></div>
-    <div class="grid">
-      <label>Ad Soyad<input id="pAd"></label>
-      <label>Rol (görev)<select id="pRol"></select></label>
-      <label>E-posta (bildirimler)<input id="pEp" type="email"></label>
-      <label>Telefon<input id="pTel" type="tel"></label>
-      <label>PIN (boşsa otomatik)<input id="pPin" inputmode="numeric" maxlength="6"></label>
-    </div>
-    <div class="satir" style="margin-top:12px"><button class="btn dolu" id="pKaydet" type="button">Kaydet</button><button class="btn" id="pVazgec" type="button" hidden>Vazgeç</button><span class="ipucu" id="pSonuc" style="margin:0"></span></div>
-    <table class="t stack" id="personelTablo" style="margin-top:12px"></table>
-  </div>
-  <div class="kart"><p class="ipucu" style="margin:0">Operasyon paneli: <a href="operasyon.html" target="_blank" rel="noopener">operasyon.html</a> · Kişiler bu adresten kod ve PIN ile girer.</p></div>
 </section>
 
 <section id="p-hedef" class="panel">
@@ -531,6 +533,7 @@ $('#aKaydet').onclick=async()=>{const yeni=$('#aSifre').value.trim();
 $('#aHatirlat').onclick=async()=>{$('#aHatirlat').disabled=true;try{const j=await api('y_hatirlat');bildir(j.gonderilen+' satışçıya hatırlatma gönderildi.');await yukle(true)}catch(e){bildir(e.message,5000)}finally{$('#aHatirlat').disabled=false}};
 
 if(sifre)yukle(true);
+$$('.perSeg [data-pg]').forEach(b=>b.onclick=()=>{$$('.perSeg [data-pg]').forEach(x=>x.setAttribute('aria-checked',x===b));$$('[data-grp]').forEach(g=>g.hidden=g.dataset.grp!==b.dataset.pg)});
 }
 </script>
 </body>

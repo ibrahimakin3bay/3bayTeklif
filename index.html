@@ -649,7 +649,7 @@ async function onayKontrol(blob){
 function onayPenceresi(d){
   $('#bildirim').style.display='none';tekliflerimCek();
   if(d.onay==='reddedildi')return pencere('Teklif reddedildi','Satış müdürü bu teklifi reddetti'+(d.onayNotu?': “'+d.onayNotu+'”':'')+'. Teklifi düzenleyip tekrar gönderdiğinizde yeniden onaya düşer.',[{yazi:'Tamam'}]);
-  pencere('Satış müdürü onayında','Teklif '+T.ref+' onaya gönderildi. Onaylandığında e-posta ile bildirim alırsınız; sonra Kayıtlarım → Aç ile açıp müşteriye gönderebilirsiniz.',[{yazi:'Tamam'}]);
+  pencere('Satış müdürü onayında',(d.fiyatDusus?'Birim fiyatı düşürdüğünüz ya da yeni ürün eklediğiniz için teklif '+T.ref+' yeniden satış müdürü onayına gönderildi.':'Teklif '+T.ref+' onaya gönderildi.')+' Onaylandığında e-posta ile bildirim alırsınız; sonra Kayıtlarım → Aç ile açıp müşteriye gönderebilirsiniz.',[{yazi:'Tamam'}]);
 }
 function kaydet(blob,merkezsiz){
   const g=ls.get(K.gec,[]);const i=g.findIndex(x=>x.id===T.id);T.guncelleme=new Date().toLocaleString('tr-TR');

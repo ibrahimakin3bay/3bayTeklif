@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f52">
+<link rel="manifest" href="yonetim.webmanifest">
+<link rel="icon" href="icon-yonetim-192.png">
+<link rel="apple-touch-icon" href="icon-yonetim-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>3 Bay Teklif · Yönetim</title>
 <link rel="icon" href="icon-192.png">
@@ -65,12 +69,14 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
 .demoTik input{width:18px;height:18px;min-height:0;margin:0}
 .demoBant{background:#fff4e0;color:#7a4a00;border:1px dashed #e0a84a;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;text-align:center}
 .perSeg{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.perSeg button{flex:1 1 220px;min-height:46px;border:1px solid #c9d6e3;background:#fff;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;color:#16202a}.perSeg button[aria-checked=true]{background:#005BAA;border-color:#005BAA;color:#fff}
+@media(max-width:640px){header .ic{flex-wrap:wrap;gap:8px}header h1{flex:1 1 calc(100% - 64px);font-size:17px;line-height:1.25}header h1 small{display:block;font-size:13px}header .ic .btn{min-height:34px!important;padding:4px 12px;font-size:14px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
-  <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span><h1>Yönetim Paneli <small>· 3 Bay Teklif</small></h1><button class="btn kucuk" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7">Yenile</button></div>
+  <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span><h1>Yönetim Paneli <small>· 3 Bay Teklif</small></h1><button class="btn kucuk" id="yukleBtn" type="button" hidden style="background:#fff;color:#0b2f52;border-color:#fff;margin-left:auto">Uygulamayı yükle</button>
+    <button class="btn kucuk" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7">Yenile</button></div>
   <nav id="sek" role="tablist" hidden>
     <button role="tab" data-p="ozet" aria-selected="true">Özet</button>
     <button role="tab" data-p="takip" aria-selected="false">Takip & Hatırlatma</button>
@@ -565,6 +571,13 @@ $('#aHatirlat').onclick=async()=>{$('#aHatirlat').disabled=true;try{const j=awai
 if(sifre)yukle(true);
 $$('.perSeg [data-pg]').forEach(b=>b.onclick=()=>{$$('.perSeg [data-pg]').forEach(x=>x.setAttribute('aria-checked',x===b));$$('[data-grp]').forEach(g=>g.hidden=g.dataset.grp!==b.dataset.pg)});
 }
+</script>
+<script>
+(()=>{let ist=null;const b=document.getElementById('yukleBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ist=e;b.hidden=false});
+b.onclick=async()=>{if(!ist)return;ist.prompt();await ist.userChoice;ist=null;b.hidden=true};
+addEventListener('appinstalled',()=>{b.hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});})();
 </script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // 3B Teklif - çevrimdışı önbellek. index.html'i güncellediğinizde SURUM değerini artırın.
-const SURUM = 'teklif-v18';
+const SURUM = 'teklif-v19';
 const DOSYALAR = [
-  './', './index.html', './yonetim.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './', './index.html', './yonetim.html', './operasyon.html', './config.js', './manifest.webmanifest', './operasyon.webmanifest', './yonetim.webmanifest',
+  './icon-192.png', './icon-512.png', './icon-operasyon-192.png', './icon-operasyon-512.png', './icon-yonetim-192.png', './icon-yonetim-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 ];
@@ -18,7 +19,7 @@ self.addEventListener('fetch', e => {
   // Sayfalar ve config.js: önce ağ (her zaman güncel), çevrimdışıysa önbellek.
   if (e.request.mode === 'navigate' || u.pathname.endsWith('config.js')) {
     e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(SURUM).then(c => c.put(e.request, k)); return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match(/operasyon/.test(u.pathname) ? './operasyon.html' : /yonetim/.test(u.pathname) ? './yonetim.html' : './index.html'))));
   } else {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
   }

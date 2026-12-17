@@ -1,0 +1,33 @@
+{
+  "id": "./yonetim.html",
+  "name": "3 Bay Yönetim",
+  "short_name": "3B Yönetim",
+  "description": "Teklif, sipariş, personel, hedef ve prim yönetimi",
+  "lang": "tr",
+  "start_url": "./yonetim.html",
+  "scope": "./yonetim",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6f9",
+  "theme_color": "#1b5e3b",
+  "icons": [
+    {
+      "src": "icon-yonetim-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-yonetim-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-yonetim-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2f52">
+<link rel="manifest" href="operasyon.webmanifest">
+<link rel="icon" href="icon-operasyon-192.png">
+<link rel="apple-touch-icon" href="icon-operasyon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>3 Bay · Operasyon</title>
 <link rel="icon" href="icon-192.png">
@@ -46,12 +50,14 @@ dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size
 .giris{max-width:400px;margin:10vh auto}
 #bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw;display:none}
 .bos{color:var(--gri);padding:20px;text-align:center}
+@media(max-width:640px){header .ic{flex-wrap:wrap;gap:8px}header h1{flex:1 1 calc(100% - 64px);font-size:17px;line-height:1.25}header h1 small{display:block;font-size:13px}header .ic .btn{min-height:34px!important;padding:4px 12px;font-size:14px}}
 </style>
 </head>
 <body>
 <header>
   <div class="ic"><span style="background:#fff;border-radius:8px;padding:5px 8px;display:flex"><img src="icon-192.png" alt="" style="height:22px"></span>
     <h1>Operasyon Paneli <small id="kim"></small></h1>
+    <button class="btn" id="yukleBtn" type="button" hidden style="background:#fff;color:#0b2f52;border-color:#fff;min-height:36px">Uygulamayı yükle</button>
     <button class="btn" id="izinBtn" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">İzindeyim</button>
     <button class="btn" id="yenile" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Yenile</button>
     <button class="btn" id="cikis" type="button" hidden style="background:transparent;color:#fff;border-color:#7fa3c7;min-height:36px">Çıkış</button></div>
@@ -213,6 +219,13 @@ function detay(seri){const o=V.siparisler.find(x=>x.seri===seri);if(!o){$('#deta
 if(K)yukle();
 setInterval(()=>{if(K&&document.visibilityState==='visible')yukle()},120000);
 }
+</script>
+<script>
+(()=>{let ist=null;const b=document.getElementById('yukleBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ist=e;b.hidden=false});
+b.onclick=async()=>{if(!ist)return;ist.prompt();await ist.userChoice;ist=null;b.hidden=true};
+addEventListener('appinstalled',()=>{b.hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});})();
 </script>
 </body>
 </html>

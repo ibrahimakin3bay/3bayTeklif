@@ -1,0 +1,33 @@
+{
+  "id": "./operasyon.html",
+  "name": "3 Bay Operasyon",
+  "short_name": "3B Operasyon",
+  "description": "Sipariş onayı, faturalandırma, ödeme, depo ve tanım işlemleri",
+  "lang": "tr",
+  "start_url": "./operasyon.html",
+  "scope": "./operasyon",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6f9",
+  "theme_color": "#0b2f52",
+  "icons": [
+    {
+      "src": "icon-operasyon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-operasyon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-operasyon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

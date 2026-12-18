@@ -1,5 +1,5 @@
 // 3B Teklif - çevrimdışı önbellek. index.html'i güncellediğinizde SURUM değerini artırın.
-const SURUM = 'teklif-v20';
+const SURUM = 'teklif-v21';
 const DOSYALAR = [
   './', './index.html', './yonetim.html', './operasyon.html', './config.js', './manifest.webmanifest', './operasyon.webmanifest', './yonetim.webmanifest',
   './icon-192.png', './icon-512.png', './icon-operasyon-192.png', './icon-operasyon-512.png', './icon-yonetim-192.png', './icon-yonetim-512.png',

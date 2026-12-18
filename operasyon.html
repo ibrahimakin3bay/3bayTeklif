@@ -69,8 +69,8 @@ dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 10px;font-size
 <main>
   <section id="girisP" class="kart giris">
     <h2>Giriş</h2>
-    <label>Personel kodu<input id="gKod" inputmode="numeric" maxlength="4" placeholder="9001" autocomplete="username"></label>
-    <label style="margin-top:10px">PIN<input id="gPin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+    <label>Personel kodu<input id="gKod" maxlength="20" placeholder="9001" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label style="margin-top:10px"><span id="gPinEt">PIN</span><input id="gPin" type="password" inputmode="numeric" autocomplete="current-password"></label>
     <div class="satir" style="margin-top:12px"><button class="btn dolu" id="gBtn" type="button">Giriş</button></div>
     <p class="ipucu">Satış müdürü, muhasebe, finans, depo ve satış destek çalışanları kod ve PIN'lerini yöneticiden alır. Yönetici, kod alanına <b>yonetici</b> yazıp panel şifresiyle girebilir.</p>
   </section>
@@ -114,8 +114,10 @@ SEKMELER['Yönetici']=[['onay','Sipariş onayı',SEKMELER['Satış Müdürü'][0
 let VT=[],seciliT=null;
 const yetki=(...r)=>K&&(K.rol==='Yönetici'||r.includes(K.rol));
 
+const yonKod=v=>/^y[oö]net[iı]c[iı]$/i.test(String(v).trim().toLocaleLowerCase('tr'));
+$('#gKod').addEventListener('input',()=>{const y=yonKod($('#gKod').value);$('#gPin').inputMode=y?'text':'numeric';$('#gPinEt').textContent=y?'Panel şifresi':'PIN'});
 $('#gBtn').onclick=async()=>{const kod=$('#gKod').value.trim(),pin=$('#gPin').value.trim();if(!kod||!pin)return;$('#gBtn').disabled=true;
-  try{if(kod.toLowerCase()==='yonetici'){K={sifre:pin,rol:'Yönetici',ad:'Yönetici'};await yukle()}else{K={kod,pin};const j=await api('op_giris');K.rol=j.profil.rol;K.ad=j.profil.ad;await yukle()}
+  try{if(yonKod(kod)){K={sifre:pin,rol:'Yönetici',ad:'Yönetici'};await yukle()}else{K={kod,pin};const j=await api('op_giris');K.rol=j.profil.rol;K.ad=j.profil.ad;await yukle()}
     try{sessionStorage.setItem('op_kim',JSON.stringify(K))}catch(e){}}catch(e){K=null;bildir(e.message,5000)}finally{$('#gBtn').disabled=false}};
 $('#gPin').onkeydown=e=>{if(e.key==='Enter')$('#gBtn').click()};
 $('#cikis').onclick=()=>{K=null;try{sessionStorage.removeItem('op_kim')}catch(e){}location.reload()};

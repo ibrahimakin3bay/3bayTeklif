@@ -92,7 +92,9 @@ svg text{font-family:inherit}
 
   <section id="maliyetP" hidden>
     <div class="kart"><h2>Personel maliyetleri</h2>
-      <div class="satir" style="margin-bottom:12px"><label style="flex:0 1 200px">Ay<input id="mAy" type="month"></label><button class="btn dolu" id="mKaydet" type="button" hidden>Kaydet</button></div>
+      <div class="satir" style="margin-bottom:12px;align-items:flex-end"><label style="flex:0 1 200px">Ay<input id="mAy" type="month"></label><button class="btn dolu" id="mKaydet" type="button" hidden>Kaydet</button>
+        <span id="mTahKutu" hidden style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-left:auto"><label style="flex:0 1 170px">Başlangıç ayı<input id="mBas" type="month"></label><button class="btn" id="mTahmini" type="button">Boş olanlara tahmini maliyet yaz</button></span></div>
+      <p class="ipucu" id="mTahBilgi" hidden style="margin:-4px 0 10px"></p>
       <div class="tablo mtablo" id="mTablo"></div>
       <p class="ipucu">Tutarlar TL'dir ve ilgili ayın tamamı için girilir. Satış primi elle girilmez; hedef ve prim kuralına göre her ay otomatik hesaplanır.</p></div>
   </section>
@@ -168,13 +170,19 @@ function trend(){const y=R.yetki,L=R.donemler,W=1100,H=260,sol=64,alt=36,ust=16,
   $('#trend').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dönemlere göre ciro${y.net?' ve net karlılık':''}" style="width:100%;height:auto">${g}</svg>`}
 
 async function maliyetYukle(){const ay=$('#mAy').value;$('#mTablo').innerHTML='<p class="ipucu">Yükleniyor…</p>';
-  try{const j=await api('rapor_maliyet_oku',{ay});$('#mKaydet').hidden=!j.giris;
+  try{const j=await api('rapor_maliyet_oku',{ay});$('#mKaydet').hidden=!j.giris;$('#mTahKutu').hidden=!j.giris;if(!$('#mBas').value)$('#mBas').value=ay;
+    const tt=j.tahmini||{},tTop=j.kalemler.reduce((a,k)=>a+(+tt[k]||0),0),bos=j.satiscilar.filter(s=>!j.kalemler.some(k=>+s.degerler[k])).length;
+    $('#mTahBilgi').hidden=!j.giris;$('#mTahBilgi').innerHTML=`Tahmini maliyet (kişi başı ${tl(tTop)}): ${j.kalemler.filter(k=>+tt[k]).map(k=>k+' '+tl(tt[k])).join(' · ')}. Düğme yalnızca kaydı olmayan satışçılara yazar, girilmiş değerlere dokunmaz.${bos?` <b>Bu ay ${bos} satışçının maliyeti boş.</b>`:''}`;
     const top=s=>j.kalemler.reduce((a,k)=>a+(+(s.degerler[k]||0)),0);
-    $('#mTablo').innerHTML=`<table><thead><tr><th scope="col">Satışçı</th>${j.kalemler.map(k=>`<th scope="col">${k}</th>`).join('')}<th scope="col">Satış primi (otomatik)</th><th scope="col">Toplam</th></tr></thead><tbody>${j.satiscilar.map(s=>`<tr data-kod="${esc(s.kod)}"><td>${esc(s.ad)}</td>${j.kalemler.map(k=>`<td>${j.giris?`<input data-k="${k}" inputmode="decimal" value="${s.degerler[k]?esc(s.degerler[k]):''}" aria-label="${esc(s.ad)} ${k}">`:tl(s.degerler[k]||0)}</td>`).join('')}<td>${tl(s.prim||0)}</td><td class="top" data-prim="${+s.prim||0}">${tl(top(s)+(+s.prim||0))}</td></tr>`).join('')}</tbody></table>`;
+    $('#mTablo').innerHTML=`<table><thead><tr><th scope="col">Satışçı</th>${j.kalemler.map(k=>`<th scope="col">${k}</th>`).join('')}<th scope="col">Satış primi (otomatik)</th><th scope="col">Toplam</th></tr></thead><tbody>${j.satiscilar.map(s=>`<tr data-kod="${esc(s.kod)}"><td>${esc(s.ad)}${(j.notlar||{})[s.kod]==='Tahmini'?' <small style="background:#fff4e0;color:#8a5a00;border-radius:6px;padding:1px 6px">Tahmini</small>':''}</td>${j.kalemler.map(k=>`<td>${j.giris?`<input data-k="${k}" inputmode="decimal" value="${s.degerler[k]?esc(s.degerler[k]):''}" aria-label="${esc(s.ad)} ${k}">`:tl(s.degerler[k]||0)}</td>`).join('')}<td>${tl(s.prim||0)}</td><td class="top" data-prim="${+s.prim||0}">${tl(top(s)+(+s.prim||0))}</td></tr>`).join('')}</tbody></table>`;
     $('#mTablo').oninput=e=>{const tr=e.target.closest('tr');if(!tr)return;const c=tr.querySelector('.top');let t=+c.dataset.prim||0;tr.querySelectorAll('input').forEach(i=>t+=sayi(i.value));c.textContent=tl(t)}}
   catch(e){$('#mTablo').innerHTML='';bildir(e.message,6000)}}
 const sayi=v=>{const t=String(v||'').trim();if(!t)return 0;if(t.includes(','))return parseFloat(t.replace(/\./g,'').replace(',','.'))||0;if(/^\d{1,3}(\.\d{3})+$/.test(t))return parseFloat(t.replace(/\./g,''))||0;return parseFloat(t)||0};
 $('#mAy').onchange=maliyetYukle;
+$('#mTahmini').onclick=async()=>{const ay=$('#mAy').value,bas=$('#mBas').value||ay;if(bas>ay){bildir('Başlangıç ayı seçili aydan sonra olamaz.');return}
+  if(!confirm((bas===ay?ay:bas+' – '+ay)+' döneminde maliyeti girilmemiş satışçılara tahmini maliyet yazılsın mı?\n\nGirilmiş değerler değişmez. Yazılan tutarlar net karlılığa yansır; daha sonra gerçek tutarlarla düzeltebilirsiniz.'))return;
+  const b=$('#mTahmini');b.disabled=true;try{const j=await api('rapor_maliyet_tahmini',{ay,bas});bildir(j.yazilan?j.yazilan+' satır tahmini maliyet yazıldı.':'Boş satır yoktu; değişiklik yapılmadı.',6000);R=null;sec=-1;yukle();maliyetYukle()}
+  catch(e){bildir(/Bilinmeyen işlem/.test(e.message)?'Apps Script\'te Rapor.gs dosyasını güncelleyip Dağıt → Yeni sürüm yapın.':e.message,7000)}finally{b.disabled=false}};
 $('#mKaydet').onclick=async()=>{const b=$('#mKaydet');b.disabled=true;
   const satirlar=$$('#mTablo tbody tr').map(tr=>({kod:tr.dataset.kod,degerler:Object.fromEntries([...tr.querySelectorAll('input')].map(i=>[i.dataset.k,sayi(i.value)]))}));
   try{await api('rapor_maliyet_kaydet',{ay:$('#mAy').value,satirlar});bildir('Kaydedildi.');R=null;sec=-1;yukle()}catch(e){bildir(e.message,6000)}finally{b.disabled=false}};

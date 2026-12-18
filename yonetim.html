@@ -244,6 +244,21 @@ input[type=checkbox].sec{width:20px;height:20px;min-height:0;margin:0}
     <div style="overflow-x:auto"><table class="t" id="hGercek"></table></div>
     <p class="ipucu">Hücreler: satılan / hedef adet ve yüzdesi. Yeşil: prim eşiği aşıldı. XCAN'ın kendi hedefi yoksa profesyonel paket hedefine bağlıdır.</p>
   </div>
+  <div class="kart" id="pmKart">
+    <h2>Prim Mail Gönder</h2>
+    <p class="ipucu" style="margin-top:0">Seçilen ayın primini finansa bildirir. Her satışçı için ayrı e-posta gider; satışçının kendisi ve aşağıdaki adresler bilgiye (CC) eklenir.</p>
+    <div class="grid">
+      <label>Kime (finans)<input id="pmKime" type="email" placeholder="nur.kaya@3bay.com.tr"></label>
+      <label>Hitap<input id="pmHitap" placeholder="Nur Hanım"></label>
+      <label>CC (virgülle)<input id="pmCc" placeholder="ibrahim.yigit@3bay.com.tr"></label>
+      <label>Gönderen / yanıt adresi<input id="pmGonderen" type="email" placeholder="veysel.cekem@3bay.com.tr"></label>
+      <label>İmza<input id="pmImza" placeholder="Veysel ÇEKEM"></label>
+    </div>
+    <div class="satir" style="margin-top:8px"><button class="btn" id="pmAyarKaydet" type="button">Adresleri kaydet</button><span class="ipucu" style="margin:0">Gönderen adresi yanıt adresi olur ve CC'ye de eklenir.</span></div>
+    <div style="overflow-x:auto;margin-top:12px"><table class="t" id="pmTablo"></table></div>
+    <div class="satir" style="margin-top:12px"><button class="btn" id="pmOnizle" type="button">Önizle</button><button class="btn dolu" id="pmGonder" type="button">Seçilenlere prim e-postası gönder</button></div>
+    <div id="pmOnizleme" hidden style="margin-top:12px;border:1px solid var(--cizgi);border-radius:10px;padding:12px;background:#fff"></div>
+  </div>
   <div class="kart" id="hGirisKart">
     <h2>Aylık hedefler</h2>
     <div style="overflow-x:auto"><table class="t" id="hGiris"></table></div>
@@ -358,7 +373,24 @@ function hCiz(){if(!HV)return;const G=HV.gruplar,demo=HV.demo,es=HV.prim.esik;
   $('#hGiris').innerHTML=`<thead><tr><th>Satışçı</th>${G.map(g=>`<th>${esc(g.ad)}</th>`).join('')}</tr></thead><tbody>${HV.satiscilar.map(x=>`<tr data-kod="${esc(x.kod)}"><td>${esc(x.ad)}</td>${G.map(g=>`<td><input data-g="${g.k}" inputmode="numeric" style="width:80px;min-height:38px" value="${x.hedef[g.k]||''}" ${demo?'disabled':''} aria-label="${esc(x.ad)} ${esc(g.ad)} hedefi"></td>`).join('')}</tr>`).join('')}</tbody>`;
   $('#hKaydet').disabled=demo;$('#hOnceki').disabled=demo;
   $('#hPrim').innerHTML=`<label>Eşik (%)<input id="hEsik" inputmode="numeric" value="${es}" ${demo?'disabled':''}></label>`+G.filter(g=>g.prim).map(g=>`<label>${esc(g.ad)} (TL/adet)<input data-po="${g.k}" inputmode="numeric" value="${HV.prim.oran[g.k]}" ${demo?'disabled':''}></label>`).join('');
-  $('#hPrimKaydet').disabled=demo}
+  $('#hPrimKaydet').disabled=demo;pmCiz()}
+function pmCiz(){const a=HV.primMail||{},demo=HV.demo;[['pmKime','kime'],['pmHitap','hitap'],['pmCc','cc'],['pmGonderen','gonderen'],['pmImza','imza']].forEach(([i,k])=>{if(document.activeElement!==$('#'+i))$('#'+i).value=a[k]||''});
+  const l=HV.satiscilar.filter(x=>x.perf.prim>0);$('#pmOnizleme').hidden=true;
+  $('#pmTablo').innerHTML=l.length?`<thead><tr><th><input type="checkbox" id="pmHepsi" aria-label="Hepsini seç" style="min-height:0;width:18px;height:18px"></th><th>Satışçı</th><th>Prim</th><th>Satışçı e-postası (CC)</th><th>Durum</th></tr></thead><tbody>${l.map(x=>`<tr><td><input type="checkbox" data-pm="${esc(x.kod)}" ${x.primMail?'':'checked'} style="min-height:0;width:18px;height:18px" aria-label="${esc(x.ad)}"></td><td><b>${esc(x.ad)}</b></td><td style="white-space:nowrap;color:#1b7f3b;font-weight:600">${esc(para(x.perf.prim,'TL'))}</td><td>${x.eposta?esc(x.eposta):'<span style="color:#c62828">Tanımlı değil – satışçı CC almaz</span>'}</td><td>${x.primMail?`<span style="color:#1b7f3b">Gönderildi · ${esc(x.primMail.zaman)}${x.primMail.tutar!==x.perf.prim?' · <b style="color:#b26a00">tutar o gün '+esc(para(x.primMail.tutar,'TL'))+' idi</b>':''}</span>`:'<span class="not">Gönderilmedi</span>'}</td></tr>`).join('')}</tbody>`
+    :'<tbody><tr><td class="not">Bu ay prim hak eden satışçı yok.</td></tr></tbody>';
+  const h=$('#pmHepsi');if(h)h.onchange=()=>$$('[data-pm]').forEach(c=>c.checked=h.checked);
+  $('#pmGonder').disabled=demo||!l.length;$('#pmOnizle').disabled=!l.length;$('#pmGonder').title=demo?'DEMO modunda e-posta gönderilmez; Önizle ile içeriği görebilirsiniz.':''}
+const pmSecili=()=>$$('[data-pm]:checked').map(c=>c.dataset.pm);
+const pmHata=e=>/Bilinmeyen işlem/.test(e.message)?'Apps Script\'te Rapor.gs dosyasını güncelleyip Dağıt → Yeni sürüm yapın.':e.message;
+$('#pmAyarKaydet').onclick=async()=>{try{HV.primMail=await api('y_prim_mail_ayar',{ayar:{kime:$('#pmKime').value,hitap:$('#pmHitap').value,cc:$('#pmCc').value,gonderen:$('#pmGonderen').value,imza:$('#pmImza').value}});pmCiz();bildir('Prim e-postası adresleri kaydedildi.')}catch(e){bildir(pmHata(e),6000)}};
+$('#pmOnizle').onclick=async()=>{const k=pmSecili();if(!k.length){bildir('Önizlemek için bir satışçı seçin.');return}
+  try{const j=await api('y_prim_mail_gonder',{ay:HV.ay,demo:HV.demo,kodlar:[k[0]],onizle:true});const x=j.sonuc[0];const d=$('#pmOnizleme');d.hidden=false;
+    d.innerHTML=x.durum==='onizleme'?`<p class="ipucu" style="margin:0 0 4px"><b>Kime:</b> ${esc(x.kime)}<br><b>CC:</b> ${esc(x.cc)}<br><b>Konu:</b> ${esc(x.konu)}</p><hr style="border:0;border-top:1px solid var(--cizgi)">${x.html}`:esc(x.ad+': '+x.neden)}catch(e){bildir(pmHata(e),6000)}};
+$('#pmGonder').onclick=async()=>{const k=pmSecili();if(!k.length){bildir('Satışçı seçin.');return}
+  const tekrar=HV.satiscilar.filter(x=>k.includes(x.kod)&&x.primMail).map(x=>x.ad);
+  if(!confirm(k.length+' satışçı için prim e-postası '+($('#pmKime').value||'finans')+' adresine gönderilsin mi?'+(tekrar.length?'\n\nDikkat: '+tekrar.join(', ')+' için bu ay daha önce gönderildi; tekrar gidecek.':'')))return;
+  $('#pmGonder').disabled=true;try{const j=await api('y_prim_mail_gonder',{ay:HV.ay,kodlar:k});const g=j.sonuc.filter(x=>x.durum==='gonderildi');
+    bildir(g.length+' prim e-postası gönderildi'+(g.some(x=>x.satisciEpostasiYok)?' (e-postası olmayan satışçılar CC almadı)':'')+'.',6000);await hYukle()}catch(e){bildir(pmHata(e),7000);$('#pmGonder').disabled=false}};
 $('#hKaydet').onclick=async()=>{const satirlar=$$('#hGiris tbody tr').map(tr=>({kod:tr.dataset.kod,hedef:Object.fromEntries([...tr.querySelectorAll('input')].map(i=>[i.dataset.g,i.value]))}));
   $('#hKaydet').disabled=true;try{await api('y_hedef_kaydet',{ay:$('#hAy').value,satirlar});bildir('Hedefler kaydedildi.');hYukle()}catch(e){bildir(e.message,6000);$('#hKaydet').disabled=false}};
 $('#hOnceki').onclick=async()=>{const[y,m]=$('#hAy').value.split('-').map(Number),d=new Date(y,m-2,1),ay=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
